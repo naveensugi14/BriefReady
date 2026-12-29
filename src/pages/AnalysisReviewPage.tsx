@@ -99,10 +99,14 @@ export function AnalysisReviewPage({
   const [filter, setFilter] = useState<RequirementFilter>('all');
   const [activeHighlightReqId, setActiveHighlightReqId] = useState<string | null>(null);
   const [activeOccurrenceIndex, setActiveOccurrenceIndex] = useState(0);
+  const [activeSourceId, setActiveSourceId] = useState<string>(DEFAULT_SOURCE_ID);
   const [showAddForm, setShowAddForm] = useState(false);
 
   // Verify ALL requirements against their true source (Original Request OR Client Reply!)
   const sources = useMemo(() => buildAllSources(brief), [brief]);
+
+  const currentSource =
+    sources.find((s) => s.id === activeSourceId) ?? sources[0];
 
   const reviewState = useMemo(
     () => recalculateReviewState(brief.requirements, sources),
@@ -118,8 +122,9 @@ export function AnalysisReviewPage({
     ? checkedRequirements.find((r) => r.id === activeHighlightReqId) ?? null
     : null;
 
-  const activeHighlightSource =
-    activeHighlightReq && (activeHighlightReq.sourceId ?? DEFAULT_SOURCE_ID) === DEFAULT_SOURCE_ID
+  const activeHighlightMatchesCurrentSource =
+    activeHighlightReq &&
+    (activeHighlightReq.sourceId ?? DEFAULT_SOURCE_ID) === currentSource.id
       ? activeHighlightReq
       : null;
 
@@ -137,6 +142,9 @@ export function AnalysisReviewPage({
   const isSample = brief.isSampleData;
 
   const handleLocateQuote = (requirement: RequirementItem) => {
+    const reqSourceId = requirement.sourceId ?? DEFAULT_SOURCE_ID;
+    setActiveSourceId(reqSourceId);
+
     if (activeHighlightReqId === requirement.id) {
       const total = requirement.occurrences?.length ?? 0;
       if (total > 1) {
@@ -146,6 +154,12 @@ export function AnalysisReviewPage({
     }
     setActiveHighlightReqId(requirement.id);
     setActiveOccurrenceIndex(0);
+  };
+
+  const handleJumpToBlocker = (blockerId: string) => {
+    const targetId =
+      blockerId === 'invalid_evidence' ? 'requirement-evidence-panel' : 'gap-check-panel';
+    document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   const tabs: { id: RequirementFilter; label: string; count: number }[] = [
@@ -266,7 +280,10 @@ export function AnalysisReviewPage({
       )}
 
       {/* Start Readiness & Critical Blockers Summary */}
-      <ReadinessSummaryCard readiness={readiness} />
+      <ReadinessSummaryCard
+        readiness={readiness}
+        onJumpToBlocker={handleJumpToBlocker}
+      />
 
       {/* Proof Check Summary Strip with proportional bar */}
       <section
@@ -343,24 +360,60 @@ export function AnalysisReviewPage({
 
       {/* Main two-column review layout */}
       <div className="grid gap-6 xl:grid-cols-[400px_1fr]">
-        {/* Original client request panel (sticky on wide screens) */}
+        {/* Multi-source Proof Check viewer (Original Request + Client Replies, sticky on desktop) */}
         <section className="space-y-4 xl:sticky xl:top-20 xl:self-start">
           <div className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-xs">
             <div className="mb-3 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
                 <MessageSquareQuote className="h-4 w-4 text-slate-500" aria-hidden="true" />
-                Original Client Request
+                Source Documents
               </div>
               <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600">
-                {isSample ? 'Sample Source' : 'Unchanged Source'}
+                {currentSource.id === DEFAULT_SOURCE_ID
+                  ? isSample
+                    ? 'Sample Source'
+                    : 'Unchanged'
+                  : 'Client Reply'}
               </span>
             </div>
 
+            {sources.length > 1 ? (
+              <div
+                role="tablist"
+                aria-label="Switch source document"
+                className="mb-3 flex flex-wrap gap-1 rounded-lg border border-slate-200 bg-slate-100/70 p-1"
+              >
+                {sources.map((src) => {
+                  const isActive = currentSource.id === src.id;
+                  return (
+                    <button
+                      key={src.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      onClick={() => setActiveSourceId(src.id)}
+                      className={`rounded-md px-2 py-1 text-[11px] font-medium transition-colors ${
+                        isActive
+                          ? 'bg-white text-slate-900 shadow-xs'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      {src.id === DEFAULT_SOURCE_ID ? 'Original Request' : src.label}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : null}
+
             <HighlightedSourceText
-              sourceText={brief.originalRequest}
-              occurrences={activeHighlightSource?.occurrences ?? []}
+              sourceText={currentSource.text}
+              occurrences={activeHighlightMatchesCurrentSource?.occurrences ?? []}
               activeOccurrenceIndex={activeOccurrenceIndex}
-              activeQuoteLabel={activeHighlightSource?.category.replace(/_/g, ' ') ?? null}
+              activeQuoteLabel={
+                activeHighlightMatchesCurrentSource
+                  ? `${activeHighlightMatchesCurrentSource.category.replace(/_/g, ' ')} · ${currentSource.label}`
+                  : null
+              }
               onSelectOccurrence={setActiveOccurrenceIndex}
               onClearHighlight={() => {
                 setActiveHighlightReqId(null);
@@ -369,8 +422,8 @@ export function AnalysisReviewPage({
             />
 
             <p className="mt-2.5 text-[11px] text-slate-500">
-              Original text is preserved read-only. Client reply quotes are verified separately
-              against their reply source.
+              All source texts remain read-only. Clicking “Locate in source” on any requirement
+              jumps straight to its matching document and highlights the quote.
             </p>
 
             {vagueFindings.length > 0 ? (
@@ -420,7 +473,7 @@ export function AnalysisReviewPage({
 
         {/* Requirements, Gap Check, Clarification Questions, and Client Reply Loop */}
         <section className="space-y-6">
-          <div className="space-y-4">
+          <div id="requirement-evidence-panel" className="scroll-mt-24 space-y-4">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <h2 className="text-sm font-semibold text-slate-900">Requirement Evidence</h2>
@@ -501,7 +554,10 @@ export function AnalysisReviewPage({
             </div>
           </div>
 
-          <div className="space-y-3 rounded-xl border border-slate-200/90 bg-white p-5 shadow-xs">
+          <div
+            id="gap-check-panel"
+            className="scroll-mt-24 space-y-3 rounded-xl border border-slate-200/90 bg-white p-5 shadow-xs"
+          >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
                 <ListChecks className="h-4 w-4 text-slate-500" aria-hidden="true" />

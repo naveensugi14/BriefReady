@@ -19,7 +19,7 @@ export function deriveChecklistFromRequirements(
 export function buildBriefRecordFromAnalysis(analysis: AnalysisResult): BriefRecord {
   const taggedRequirements: RequirementItem[] = analysis.requirements.map((req) => ({
     ...req,
-    origin: req.origin ?? (analysis.source === 'gemini' ? 'ai' : 'ai'),
+    origin: req.origin ?? 'ai',
   }));
 
   const reviewState = recalculateReviewState(taggedRequirements, [

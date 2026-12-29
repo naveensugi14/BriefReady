@@ -10,6 +10,7 @@ import {
   MessageSquareReply,
   Quote,
   ShieldAlert,
+  Sparkles,
   X,
 } from 'lucide-react';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
@@ -36,6 +37,9 @@ interface ClientReplySectionProps {
   onRejectUpdate: (updateId: string) => void;
   openQuestionsCount: number;
 }
+
+const SAMPLE_CLIENT_REPLY =
+  'Actually, we need delivery by January 25 instead of the earlier target. Our approved budget is $5,500 fixed fee. We will supply all final page copy, therapist bios, and clinic photography. The project is done when mobile booking submissions arrive by email and we sign off on UAT.';
 
 export function ClientReplySection({
   replyText,
@@ -84,6 +88,21 @@ export function ClientReplySection({
 
       {/* Reply Input Box */}
       <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50/60 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-[11px] font-semibold text-slate-700">
+            Paste client reply message
+          </span>
+          <button
+            type="button"
+            disabled={isAnalysingReply}
+            onClick={() => onChangeReplyText(SAMPLE_CLIENT_REPLY)}
+            className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-600 transition-colors hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 disabled:opacity-50"
+          >
+            <Sparkles className="h-3 w-3 text-slate-400" aria-hidden="true" />
+            Load Sample Reply
+          </button>
+        </div>
+
         <textarea
           value={replyText}
           disabled={isAnalysingReply}

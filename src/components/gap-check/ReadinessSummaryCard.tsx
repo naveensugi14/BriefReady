@@ -1,16 +1,29 @@
 import { AlertCircle, CheckCircle2, ShieldAlert } from 'lucide-react';
 import { StatusBadge } from '@/components/ui/StatusBadge';
-import type { ReadinessSummary } from '@/types/brief';
+import type { ReadinessBlockerId, ReadinessSummary } from '@/types/brief';
 
 interface ReadinessSummaryCardProps {
   readiness: ReadinessSummary;
+  onJumpToBlocker?: (blockerId: ReadinessBlockerId) => void;
 }
 
-export function ReadinessSummaryCard({ readiness }: ReadinessSummaryCardProps) {
+const CORE_GATES: { id: ReadinessBlockerId; label: string }[] = [
+  { id: 'unclear_scope', label: 'Project Scope' },
+  { id: 'missing_deadline', label: 'Deadline' },
+  { id: 'missing_content', label: 'Content' },
+  { id: 'undefined_done', label: 'Definition of Done' },
+];
+
+export function ReadinessSummaryCard({
+  readiness,
+  onJumpToBlocker,
+}: ReadinessSummaryCardProps) {
+  const activeBlockerIds = new Set(readiness.blockers.map((b) => b.id));
+
   return (
     <section
       aria-label="Start readiness summary"
-      className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs"
+      className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-xs"
     >
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex items-start gap-3">
@@ -54,6 +67,38 @@ export function ReadinessSummaryCard({ readiness }: ReadinessSummaryCardProps) {
         </div>
       </div>
 
+      {/* Core Launch Gates showing BOTH resolved & blocked areas clearly */}
+      <div className="mt-4 border-t border-slate-100 pt-4">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-400">
+          Launch Gates (Resolved vs. Blocked)
+        </p>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {CORE_GATES.map((gate) => {
+            const isBlocked = activeBlockerIds.has(gate.id);
+            return (
+              <span
+                key={gate.id}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium ${
+                  isBlocked
+                    ? 'border-rose-200 bg-rose-50 text-rose-700'
+                    : 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                }`}
+              >
+                {isBlocked ? (
+                  <AlertCircle className="h-3 w-3 shrink-0" aria-hidden="true" />
+                ) : (
+                  <CheckCircle2 className="h-3 w-3 shrink-0" aria-hidden="true" />
+                )}
+                <span>{gate.label}</span>
+                <span className="text-[10px] opacity-80">
+                  {isBlocked ? 'Blocked' : 'Resolved'}
+                </span>
+              </span>
+            );
+          })}
+        </div>
+      </div>
+
       {readiness.blockers.length > 0 ? (
         <div className="mt-4 border-t border-slate-100 pt-4">
           <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
@@ -61,20 +106,23 @@ export function ReadinessSummaryCard({ readiness }: ReadinessSummaryCardProps) {
           </p>
           <ul className="mt-2.5 grid gap-2 sm:grid-cols-2">
             {readiness.blockers.map((blocker) => (
-              <li
-                key={blocker.id}
-                className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50/60 px-3 py-2 text-xs"
-              >
-                <AlertCircle
-                  className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-600"
-                  aria-hidden="true"
-                />
-                <div className="min-w-0">
-                  <p className="font-semibold text-rose-950">{blocker.label}</p>
-                  <p className="mt-0.5 text-[11px] leading-relaxed text-rose-800">
-                    {blocker.detail}
-                  </p>
-                </div>
+              <li key={blocker.id}>
+                <button
+                  type="button"
+                  onClick={() => onJumpToBlocker?.(blocker.id)}
+                  className="flex w-full items-start gap-2 rounded-lg border border-rose-200 bg-rose-50/60 px-3 py-2 text-left text-xs transition-colors hover:border-rose-300 hover:bg-rose-50"
+                >
+                  <AlertCircle
+                    className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-600"
+                    aria-hidden="true"
+                  />
+                  <div className="min-w-0">
+                    <p className="font-semibold text-rose-950">{blocker.label}</p>
+                    <p className="mt-0.5 text-[11px] leading-relaxed text-rose-800">
+                      {blocker.detail}
+                    </p>
+                  </div>
+                </button>
               </li>
             ))}
           </ul>
