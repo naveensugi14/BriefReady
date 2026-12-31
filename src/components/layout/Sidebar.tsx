@@ -1,6 +1,5 @@
 import {
   BookOpen,
-  FileCheck2,
   FolderKanban,
   LayoutDashboard,
   PlusCircle,
@@ -56,8 +55,42 @@ export function Sidebar({
           onClick={() => handleSelect('overview')}
           className="group flex items-center gap-2.5 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/20"
         >
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-900 text-sky-400 shadow-xs transition-transform duration-150 group-hover:scale-[1.03]">
-            <FileCheck2 className="h-4 w-4" aria-hidden="true" />
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg shadow-xs transition-transform duration-150 group-hover:scale-[1.03]">
+            <svg
+              viewBox="0 0 32 32"
+              fill="none"
+              className="h-8 w-8"
+              aria-hidden="true"
+            >
+              <rect width="32" height="32" rx="8.5" fill="#0F172A" />
+              <path
+                d="M9.5 8.5h6.75a3.75 3.75 0 0 1 0 7.5H9.5V8.5Z"
+                stroke="#FFFFFF"
+                strokeWidth="2.2"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M9.5 16h7.5a4 4 0 0 1 0 8H9.5V16Z"
+                stroke="#FFFFFF"
+                strokeWidth="2.2"
+                strokeLinejoin="round"
+              />
+              <circle
+                cx="22.5"
+                cy="9.5"
+                r="4.25"
+                fill="#38BDF8"
+                stroke="#0F172A"
+                strokeWidth="1.75"
+              />
+              <path
+                d="M20.75 9.5l1.2 1.25 2.4-2.5"
+                stroke="#0F172A"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
           </span>
           <span className="flex flex-col">
             <span className="text-[14px] font-semibold leading-none tracking-[-0.02em] text-slate-900">
