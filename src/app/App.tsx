@@ -1,5 +1,5 @@
-import { Suspense, lazy, useEffect, useRef, useState } from 'react';
-import { FilePlus2, FolderOpen, Loader2 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { FilePlus2, FolderOpen } from 'lucide-react';
 import { Header } from '@/components/layout/Header';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -24,7 +24,13 @@ import {
   loadSavedBriefs,
   upsertSavedBrief,
 } from '@/lib/storage/briefStorage';
+import { AnalysisReviewPage } from '@/pages/AnalysisReviewPage';
+import { BriefPreviewPage } from '@/pages/BriefPreviewPage';
+import { HowItWorksPage } from '@/pages/HowItWorksPage';
+import { MyBriefsPage } from '@/pages/MyBriefsPage';
+import { NewBriefPage } from '@/pages/NewBriefPage';
 import { OverviewPage } from '@/pages/OverviewPage';
+import { SettingsPage } from '@/pages/SettingsPage';
 import { analyseClientRequest } from '@/services/analyseClient';
 import type {
   AppPage,
@@ -35,34 +41,6 @@ import type {
   RequirementCategory,
   SourceDocument,
 } from '@/types/brief';
-
-const NewBriefPage = lazy(() =>
-  import('@/pages/NewBriefPage').then((m) => ({ default: m.NewBriefPage }))
-);
-const MyBriefsPage = lazy(() =>
-  import('@/pages/MyBriefsPage').then((m) => ({ default: m.MyBriefsPage }))
-);
-const HowItWorksPage = lazy(() =>
-  import('@/pages/HowItWorksPage').then((m) => ({ default: m.HowItWorksPage }))
-);
-const SettingsPage = lazy(() =>
-  import('@/pages/SettingsPage').then((m) => ({ default: m.SettingsPage }))
-);
-const AnalysisReviewPage = lazy(() =>
-  import('@/pages/AnalysisReviewPage').then((m) => ({ default: m.AnalysisReviewPage }))
-);
-const BriefPreviewPage = lazy(() =>
-  import('@/pages/BriefPreviewPage').then((m) => ({ default: m.BriefPreviewPage }))
-);
-
-function PageFallback() {
-  return (
-    <div className="flex min-h-[260px] items-center justify-center rounded-xl border border-slate-200 bg-white text-xs text-slate-500 shadow-xs">
-      <Loader2 className="mr-2 h-4 w-4 animate-spin text-slate-400" aria-hidden="true" />
-      Loading view…
-    </div>
-  );
-}
 
 const PAGE_META: Record<AppPage, { title: string; description: string }> = {
   overview: {
@@ -425,7 +403,6 @@ export function App() {
         />
 
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
-          <Suspense fallback={<PageFallback />}>
             {currentPage === 'overview' ? (
               <OverviewPage
                 briefs={savedBriefs}
@@ -520,7 +497,6 @@ export function App() {
                 renderNoBriefSelected()
               )
             ) : null}
-          </Suspense>
         </main>
       </div>
     </div>
