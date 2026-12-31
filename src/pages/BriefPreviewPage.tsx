@@ -8,6 +8,7 @@ import {
   Download,
   FileCheck2,
   Pencil,
+  Printer,
   RotateCcw,
 } from 'lucide-react';
 import { EditableBulletList } from '@/components/brief/EditableBulletList';
@@ -69,6 +70,12 @@ export function BriefPreviewPage({
     [doc, brief.requirements]
   );
 
+  const totalChecklistCount = brief.checklist.length || 10;
+  const coveredChecklistCount = brief.checklist.filter((c) => c.coverage === 'covered').length;
+  const partialChecklistCount = brief.checklist.filter((c) => c.coverage === 'partial').length;
+  const completenessPct = Math.round((coveredChecklistCount / totalChecklistCount) * 100);
+  const partialPct = Math.round((partialChecklistCount / totalChecklistCount) * 100);
+
   const triggerCopy = async (key: CopyKey, text: string) => {
     const ok = await copyTextToClipboard(text);
     setCopyFeedback({ key, ok });
@@ -114,127 +121,136 @@ export function BriefPreviewPage({
           }
         />
 
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200/90 bg-white px-3.5 py-2.5 shadow-xs">
-          <div className="flex flex-wrap items-center gap-2">
-            <PrimaryButton
-              variant="secondary"
-              size="sm"
-              leftIcon={<ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />}
-              onClick={onBackToAnalysis}
-            >
-              Back to Analysis
-            </PrimaryButton>
-            <PrimaryButton
-              variant="secondary"
-              size="sm"
-              leftIcon={<Pencil className="h-3.5 w-3.5" aria-hidden="true" />}
-              onClick={() => setIsEditing((prev) => !prev)}
-            >
-              {isEditing ? 'Done Editing' : 'Edit Brief'}
-            </PrimaryButton>
-            <PrimaryButton
-              variant="secondary"
-              size="sm"
-              leftIcon={
-                savedFeedback ? (
-                  <Check className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
-                ) : (
-                  <BookmarkCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                )
-              }
-              onClick={onSaveBrief}
-            >
-              {savedFeedback ? 'Saved' : 'Save'}
-            </PrimaryButton>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <PrimaryButton
-              variant="secondary"
-              size="sm"
-              leftIcon={<Download className="h-3.5 w-3.5" aria-hidden="true" />}
-              onClick={() => {
-                const md = formatCompleteBrief(doc, false);
-                const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
-                triggerBlobDownload(blob, buildSafeSlug(doc.title, 'md'));
-              }}
-            >
-              Export Markdown
-            </PrimaryButton>
-            <PrimaryButton
-              variant="primary"
-              size="sm"
-              leftIcon={
-                copyFeedback?.key === 'complete' && copyFeedback.ok ? (
-                  <Check className="h-3.5 w-3.5 text-emerald-300" aria-hidden="true" />
-                ) : (
-                  <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                )
-              }
-              onClick={() => void triggerCopy('complete', formatCompleteBrief(doc, false))}
-            >
-              {copyFeedback?.key === 'complete'
-                ? copyFeedback.ok
-                  ? 'Brief Copied'
-                  : 'Copy Failed'
-                : 'Copy Complete Brief'}
-            </PrimaryButton>
-          </div>
-        </div>
-      </div>
-
-      {/* Quick copy & reset toolbar */}
-      <div className="no-print flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200/90 bg-white px-4 py-3 shadow-xs">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-            Quick Copy:
-          </span>
-          {renderSectionCopyButton('scope', 'Confirmed Scope', formatConfirmedScopeSection(doc))}
-          {renderSectionCopyButton('deliverables', 'Deliverables', formatDeliverablesSection(doc))}
-          {renderSectionCopyButton(
-            'unresolved',
-            'Unresolved Decisions',
-            formatUnresolvedSection(doc)
-          )}
-        </div>
-
-        <div className="flex items-center gap-2">
-          {brief.hasManualEdits ? (
-            <span className="rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-[11px] font-medium text-indigo-700">
-              Edited
-            </span>
-          ) : null}
-          {confirmReset ? (
-            <div className="flex items-center gap-1.5">
-              <span className="text-[11px] text-slate-600">Reset to generated content?</span>
-              <button
-                type="button"
-                onClick={() => {
-                  onResetDocument();
-                  setConfirmReset(false);
-                }}
-                className="rounded-md bg-amber-600 px-2 py-1 text-[11px] font-medium text-white hover:bg-amber-700"
+        <div className="overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <PrimaryButton
+                variant="secondary"
+                size="sm"
+                leftIcon={<ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />}
+                onClick={onBackToAnalysis}
               >
-                Confirm Reset
-              </button>
-              <button
-                type="button"
-                onClick={() => setConfirmReset(false)}
-                className="rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-600 hover:bg-slate-50"
+                Back to Analysis
+              </PrimaryButton>
+              <PrimaryButton
+                variant="secondary"
+                size="sm"
+                leftIcon={<Pencil className="h-3.5 w-3.5" aria-hidden="true" />}
+                onClick={() => setIsEditing((prev) => !prev)}
               >
-                Cancel
-              </button>
+                {isEditing ? 'Done Editing' : 'Edit Brief'}
+              </PrimaryButton>
+              <PrimaryButton
+                variant="secondary"
+                size="sm"
+                leftIcon={
+                  savedFeedback ? (
+                    <Check className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
+                  ) : (
+                    <BookmarkCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                  )
+                }
+                onClick={onSaveBrief}
+              >
+                {savedFeedback ? 'Saved' : 'Save'}
+              </PrimaryButton>
             </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setConfirmReset(true)}
-              className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900"
-            >
-              <RotateCcw className="h-3 w-3" aria-hidden="true" />
-              Reset Generated
-            </button>
-          )}
+
+            <div className="flex flex-wrap items-center gap-2">
+              <PrimaryButton
+                variant="secondary"
+                size="sm"
+                leftIcon={<Download className="h-3.5 w-3.5" aria-hidden="true" />}
+                onClick={() => {
+                  const md = formatCompleteBrief(doc, false);
+                  const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+                  triggerBlobDownload(blob, buildSafeSlug(doc.title, 'md'));
+                }}
+              >
+                Export Markdown
+              </PrimaryButton>
+              <PrimaryButton
+                variant="secondary"
+                size="sm"
+                leftIcon={<Printer className="h-3.5 w-3.5" aria-hidden="true" />}
+                onClick={() => window.print()}
+              >
+                Save as PDF
+              </PrimaryButton>
+              <PrimaryButton
+                variant="primary"
+                size="sm"
+                leftIcon={
+                  copyFeedback?.key === 'complete' && copyFeedback.ok ? (
+                    <Check className="h-3.5 w-3.5 text-emerald-300" aria-hidden="true" />
+                  ) : (
+                    <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                  )
+                }
+                onClick={() => void triggerCopy('complete', formatCompleteBrief(doc, false))}
+              >
+                {copyFeedback?.key === 'complete'
+                  ? copyFeedback.ok
+                    ? 'Brief Copied'
+                    : 'Copy Failed'
+                  : 'Copy Complete Brief'}
+              </PrimaryButton>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-slate-50/70 px-3.5 py-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                Quick Copy:
+              </span>
+              {renderSectionCopyButton('scope', 'Confirmed Scope', formatConfirmedScopeSection(doc))}
+              {renderSectionCopyButton('deliverables', 'Deliverables', formatDeliverablesSection(doc))}
+              {renderSectionCopyButton(
+                'unresolved',
+                'Unresolved Decisions',
+                formatUnresolvedSection(doc)
+              )}
+            </div>
+
+            <div className="flex items-center gap-2">
+              {brief.hasManualEdits ? (
+                <span className="rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-[11px] font-medium text-indigo-700">
+                  Edited
+                </span>
+              ) : null}
+              {confirmReset ? (
+                <div className="flex items-center gap-1.5">
+                  <span className="text-[11px] text-slate-600">Reset to generated content?</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onResetDocument();
+                      setConfirmReset(false);
+                    }}
+                    className="rounded-md bg-amber-600 px-2 py-1 text-[11px] font-medium text-white hover:bg-amber-700"
+                  >
+                    Confirm Reset
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmReset(false)}
+                    className="rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-600 hover:bg-slate-50"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setConfirmReset(true)}
+                  className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                >
+                  <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                  Reset Generated
+                </button>
+              )}
+            </div>
+          </div>
         </div>
       </div>
 
@@ -291,12 +307,41 @@ export function BriefPreviewPage({
               {doc.title}
             </h2>
           )}
-          <div className="mt-4 grid grid-cols-2 gap-3 border-t border-slate-200/80 pt-4 sm:grid-cols-4">
+          <div className="mt-4 grid grid-cols-2 gap-3 border-t border-slate-200/80 pt-4 sm:grid-cols-5">
             <div>
               <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
                 Source
               </p>
               <p className="mt-0.5 text-xs font-medium text-slate-700">{brief.clientLabel}</p>
+            </div>
+            <div>
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                Completeness
+              </p>
+              <p
+                className={`mt-0.5 text-xs font-semibold tabular-nums ${
+                  coveredChecklistCount === totalChecklistCount
+                    ? 'text-emerald-700'
+                    : coveredChecklistCount > 0
+                      ? 'text-amber-700'
+                      : 'text-slate-600'
+                }`}
+              >
+                {coveredChecklistCount} / {totalChecklistCount} covered
+              </p>
+              <div
+                className="mt-1.5 flex h-1 w-full max-w-[110px] overflow-hidden rounded-full bg-slate-200/80"
+                aria-hidden="true"
+              >
+                <div
+                  className="bg-emerald-500 transition-all duration-300"
+                  style={{ width: `${completenessPct}%` }}
+                />
+                <div
+                  className="bg-amber-400 transition-all duration-300"
+                  style={{ width: `${partialPct}%` }}
+                />
+              </div>
             </div>
             <div>
               <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
@@ -452,7 +497,12 @@ export function BriefPreviewPage({
                 <EditableBulletList
                   items={doc.acceptanceConditions ?? []}
                   isEditing={isEditing}
-                  bulletClass="bg-emerald-500"
+                  bulletClass={
+                    (doc.acceptanceConditions ?? []).length > 0 &&
+                    (doc.acceptanceConditions ?? []).every((c) => !/to be confirmed/i.test(c))
+                      ? 'bg-emerald-500'
+                      : 'bg-slate-400'
+                  }
                   placeholder="Add acceptance condition..."
                   emptyLabel="To be confirmed — define measurable launch acceptance criteria."
                   onChange={(items) => patchDoc({ acceptanceConditions: items })}
@@ -507,10 +557,10 @@ function DocumentSection({
   children: React.ReactNode;
 }) {
   return (
-    <section className="py-6">
+    <section className="py-6 break-inside-avoid">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">{title}</h3>
-        {action}
+        {action ? <div className="no-print">{action}</div> : null}
       </div>
       {children}
     </section>

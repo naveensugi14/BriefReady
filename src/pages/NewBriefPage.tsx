@@ -7,6 +7,7 @@ import {
   FileText,
   Loader2,
   ShieldAlert,
+  Sparkles,
 } from 'lucide-react';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
@@ -24,6 +25,11 @@ interface NewBriefPageProps {
   errorMessage: string | null;
   canUseFallback: boolean;
 }
+
+const SAMPLE_REQUEST = `Hi, we need a modern, simple website for our bakery called SweetCrumb.
+We want a homepage, a menu page, and an online order form with WhatsApp notifications.
+We need this launched ASAP. Please make it look clean and premium like big brands.
+You can reach me at owner@sweetcrumb-test.com or +91 98765 43210 if you need anything.`;
 
 const RECOMMENDED_CONTEXT = [
   'Emails, Slack/WhatsApp messages, or call notes from the client',
@@ -74,17 +80,28 @@ export function NewBriefPage({
                 Original client request
               </label>
 
-              {charCount > 0 ? (
+              <div className="flex items-center gap-1.5">
                 <button
                   type="button"
                   disabled={isAnalysing}
-                  onClick={() => onChangeRequestText('')}
-                  className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-slate-500 transition-colors hover:bg-slate-200/70 hover:text-slate-900 disabled:opacity-50"
+                  onClick={() => onChangeRequestText(SAMPLE_REQUEST)}
+                  className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 shadow-xs transition-colors hover:bg-slate-50 hover:text-slate-900 disabled:opacity-50"
                 >
-                  <Eraser className="h-3 w-3" aria-hidden="true" />
-                  Clear
+                  <Sparkles className="h-3 w-3 text-slate-500" aria-hidden="true" />
+                  Try Sample Request
                 </button>
-              ) : null}
+                {charCount > 0 ? (
+                  <button
+                    type="button"
+                    disabled={isAnalysing}
+                    onClick={() => onChangeRequestText('')}
+                    className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-slate-500 transition-colors hover:bg-slate-200/70 hover:text-slate-900 disabled:opacity-50"
+                  >
+                    <Eraser className="h-3 w-3" aria-hidden="true" />
+                    Clear
+                  </button>
+                ) : null}
+              </div>
             </div>
 
             <div className="p-5 sm:p-6">
