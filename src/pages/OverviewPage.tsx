@@ -7,7 +7,6 @@ import {
   FolderOpen,
   ListChecks,
   MessageSquarePlus,
-  RotateCcw,
   ShieldCheck,
 } from 'lucide-react';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -18,8 +17,6 @@ import type { BriefRecord } from '@/types/brief';
 
 interface OverviewPageProps {
   briefs: BriefRecord[];
-  showSampleData: boolean;
-  onToggleSampleData: () => void;
   onCreateNewBrief: () => void;
   onOpenAnalysis: (briefId: string) => void;
   onOpenPreview: (briefId: string) => void;
@@ -46,15 +43,12 @@ const WORKFLOW_HIGHLIGHTS = [
 
 export function OverviewPage({
   briefs,
-  showSampleData,
-  onToggleSampleData,
   onCreateNewBrief,
   onOpenAnalysis,
   onOpenPreview,
   onViewAllBriefs,
 }: OverviewPageProps) {
   const totalBriefs = briefs.length;
-  const savedCount = briefs.filter((b) => !b.isSampleData).length;
   const needsClarification = briefs.filter(
     (b) => b.readinessStatus === 'needs_clarification'
   ).length;
@@ -62,16 +56,12 @@ export function OverviewPage({
 
   return (
     <div className="space-y-6">
-      {/* Clean executive hero panel */}
       <section className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs sm:p-8">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="max-w-2xl">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-semibold tracking-tight text-slate-700">
-                BriefReady Workspace
-              </span>
-              {showSampleData ? <StatusBadge status="sample" label="Samples Visible" /> : null}
-            </div>
+            <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-semibold tracking-tight text-slate-700">
+              BriefReady Workspace
+            </span>
             <h1 className="mt-3 text-2xl font-semibold tracking-[-0.025em] text-slate-900 sm:text-[28px]">
               Turn vague requests into verified project briefs
             </h1>
@@ -83,14 +73,6 @@ export function OverviewPage({
           </div>
 
           <div className="flex shrink-0 flex-wrap items-center gap-2.5">
-            <PrimaryButton
-              variant="secondary"
-              size="md"
-              leftIcon={<RotateCcw className="h-4 w-4" aria-hidden="true" />}
-              onClick={onToggleSampleData}
-            >
-              {showSampleData ? 'Hide Samples' : 'Show Samples'}
-            </PrimaryButton>
             <PrimaryButton
               variant="primary"
               size="lg"
@@ -130,11 +112,7 @@ export function OverviewPage({
           label="Total briefs"
           value={totalBriefs}
           helperText={
-            savedCount > 0
-              ? `${savedCount} saved locally${showSampleData ? ' · includes samples' : ''}`
-              : showSampleData
-                ? 'Sample demonstration briefs'
-                : 'No briefs created yet'
+            totalBriefs > 0 ? 'Saved privately in this browser' : 'No briefs created yet'
           }
           icon={<FileText className="h-4 w-4" />}
           tone="neutral"
@@ -212,13 +190,6 @@ export function OverviewPage({
                         {brief.title}
                       </button>
                       <StatusBadge status={brief.readinessStatus} />
-                      {brief.isSampleData ? (
-                        <StatusBadge status="sample" label="Sample" />
-                      ) : brief.savedAt ? (
-                        <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-700">
-                          Saved
-                        </span>
-                      ) : null}
                     </div>
                     <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
                       <span>{brief.clientLabel}</span>

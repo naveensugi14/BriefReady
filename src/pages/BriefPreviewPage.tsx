@@ -5,10 +5,9 @@ import {
   BookmarkCheck,
   Check,
   Copy,
+  Download,
   FileCheck2,
-  Info,
   Pencil,
-  Printer,
   RotateCcw,
 } from 'lucide-react';
 import { EditableBulletList } from '@/components/brief/EditableBulletList';
@@ -27,6 +26,7 @@ import {
 } from '@/lib/brief-generator/formatBrief';
 import { checkBriefConsistency } from '@/lib/brief-generator/generateBrief';
 import { copyTextToClipboard } from '@/lib/clipboard';
+import { buildSafeSlug, triggerBlobDownload } from '@/lib/download';
 import type { AppPage, BriefDocumentSection, BriefRecord } from '@/types/brief';
 
 interface BriefPreviewPageProps {
@@ -62,7 +62,6 @@ export function BriefPreviewPage({
   const [copyFeedback, setCopyFeedback] = useState<{ key: CopyKey; ok: boolean } | null>(null);
 
   const doc = brief.document;
-  const isSample = brief.isSampleData;
   const isFallback = brief.analysisSource === 'fallback';
 
   const consistency = useMemo(
@@ -107,9 +106,7 @@ export function BriefPreviewPage({
         title="Brief Preview"
         description="Structured, editable project specification keeping confirmed scope strictly separated from unresolved decisions."
         badge={
-          isSample ? (
-            <StatusBadge status="sample" label="Sample Brief Preview" />
-          ) : isFallback ? (
+          isFallback ? (
             <StatusBadge status="fallback" label="Rule-Based Draft" />
           ) : (
             <StatusBadge status="ai" label="Evidence-Backed Brief" />
@@ -150,10 +147,14 @@ export function BriefPreviewPage({
             <PrimaryButton
               variant="secondary"
               size="md"
-              leftIcon={<Printer className="h-4 w-4" aria-hidden="true" />}
-              onClick={() => window.print()}
+              leftIcon={<Download className="h-4 w-4" aria-hidden="true" />}
+              onClick={() => {
+                const md = formatCompleteBrief(doc, false);
+                const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+                triggerBlobDownload(blob, buildSafeSlug(doc.title, 'md'));
+              }}
             >
-              Print / PDF
+              Export Markdown
             </PrimaryButton>
             <PrimaryButton
               variant="primary"
@@ -165,7 +166,7 @@ export function BriefPreviewPage({
                   <Copy className="h-4 w-4" aria-hidden="true" />
                 )
               }
-              onClick={() => void triggerCopy('complete', formatCompleteBrief(doc, isSample))}
+              onClick={() => void triggerCopy('complete', formatCompleteBrief(doc, false))}
             >
               {copyFeedback?.key === 'complete'
                 ? copyFeedback.ok
@@ -257,19 +258,6 @@ export function BriefPreviewPage({
         </div>
       ) : null}
 
-      {isSample ? (
-        <div
-          role="note"
-          className="flex items-start gap-2.5 rounded-xl border border-sky-200 bg-sky-50/80 px-4 py-3 text-xs leading-relaxed text-sky-950"
-        >
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-sky-700" aria-hidden="true" />
-          <p>
-            <span className="font-semibold">Sample brief:</span> Editing and saving creates a
-            persistent local copy in your browser without modifying the sample template.
-          </p>
-        </div>
-      ) : null}
-
       {/* Document-style specification */}
       <article className="print-sheet mx-auto max-w-4xl overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm">
         <div className="border-b border-slate-200 bg-slate-50/70 px-6 py-6 sm:px-10">
@@ -280,9 +268,7 @@ export function BriefPreviewPage({
             </div>
             <div className="flex items-center gap-2">
               <StatusBadge status={brief.readinessStatus} size="md" />
-              {isSample ? (
-                <StatusBadge status="sample" label="Demo" size="md" />
-              ) : isFallback ? (
+              {isFallback ? (
                 <StatusBadge status="fallback" label="Fallback" size="md" />
               ) : null}
             </div>

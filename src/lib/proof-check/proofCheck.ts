@@ -1,3 +1,4 @@
+import { mapMaskedOffsetToOriginal, maskPiiWithOffsets } from '../privacy/maskPii.js';
 import type {
   EvidenceStatus,
   ProofCheckResult,
@@ -298,6 +299,30 @@ export function verifyRequirementEvidence(
     enforceWordBoundaries: requireWordBoundaries,
   });
 
+  // If the AI quote contains PII redaction placeholders (e.g. [EMAIL_REDACTED],
+  // [PHONE_REDACTED]), verify strictly against the masked version of the source
+  // and map matched offsets back to the original unmasked text for highlighting.
+  const hasRedactionToken = /\[(?:EMAIL|PHONE)_REDACTED\]/.test(rawQuote);
+  if (occurrences.length === 0 && hasRedactionToken) {
+    const { maskedText, spans } = maskPiiWithOffsets(targetSource.text);
+    const maskedOccurrences = locateQuoteOccurrences(rawQuote, maskedText, {
+      enforceExactMatch: requireExactMatch,
+      enforceWordBoundaries: requireWordBoundaries,
+    });
+    if (maskedOccurrences.length > 0) {
+      occurrences = maskedOccurrences.map((occ) => {
+        const startOffset = mapMaskedOffsetToOriginal(occ.startOffset, spans, 'start');
+        const endOffset = mapMaskedOffsetToOriginal(occ.endOffset, spans, 'end');
+        return {
+          occurrenceIndex: occ.occurrenceIndex,
+          startOffset,
+          endOffset,
+          sentence: extractEnclosingSentence(targetSource.text, startOffset, endOffset),
+        };
+      });
+    }
+  }
+
   if (occurrences.length === 0) {
     // Check if the quotation exists in a DIFFERENT source (wrong source attribution!)
     const otherSourceMatch = sources.find(
@@ -346,26 +371,29 @@ export function verifyRequirementEvidence(
     };
   }
 
-  // Case 5: Quotation exists in the verified source — check enclosing sentences for negation!
+  // Case 5: Quotation exists in the verified source — check ONLY the client's quote & enclosing sentences for negation.
+  // Never flag negation solely from an AI-generated summary description (e.g., "No exact deadline provided").
   enclosingSentence = occurrences[0].sentence;
   const negationInQuote = detectNegationExpression(rawQuote);
-  const negationInDescription = detectNegationExpression(requirement.description);
   const negationInSentence = occurrences
     .map((occ) => detectNegationExpression(occ.sentence))
     .find((hit): hit is string => Boolean(hit));
 
-  const matchedNegation = negationInQuote ?? negationInSentence ?? negationInDescription;
+  const matchedNegation = negationInQuote ?? negationInSentence;
 
   if (matchedNegation) {
     containsNegation = true;
     negationWarning = `Negation expression ("${matchedNegation}") detected. Quote matching alone does not confirm meaning — review the full sentence carefully.`;
     evidenceStatus = 'needs_review';
-  } else if (requirement.isContradictory) {
-    evidenceStatus = 'needs_review';
-  } else if (requirement.proofStatus === 'needs_review' && requirement.evidenceStatus === 'needs_review') {
-    evidenceStatus = 'needs_review';
   } else {
-    evidenceStatus = 'verified';
+    containsNegation = false;
+    if (requirement.isContradictory) {
+      evidenceStatus = 'needs_review';
+    } else if (requirement.proofStatus === 'needs_review' && requirement.evidenceStatus === 'needs_review') {
+      evidenceStatus = 'needs_review';
+    } else {
+      evidenceStatus = 'verified';
+    }
   }
 
   return {

@@ -9,7 +9,8 @@ import { maskPii } from '@/lib/privacy/maskPii';
 import { validateAiAnalysis } from '@/lib/validation/validateAnalysis';
 import type { AnalysisResult } from '@/types/brief';
 
-const CLIENT_TIMEOUT_MS = 30_000;
+const CLIENT_TIMEOUT_MS = 48_000;
+const MIN_REQUEST_LENGTH = 15;
 
 export type AnalyseClientOutcome =
   | { ok: true; result: AnalysisResult }
@@ -23,6 +24,15 @@ export async function analyseClientRequest(originalRequest: string): Promise<Ana
       ok: false,
       code: 'EMPTY_INPUT',
       message: 'Please paste a client project request before clicking Analyse Request.',
+      canUseFallback: false,
+    };
+  }
+
+  if (trimmed.length < MIN_REQUEST_LENGTH) {
+    return {
+      ok: false,
+      code: 'INVALID_REQUEST',
+      message: `Please include a bit more detail (at least ${MIN_REQUEST_LENGTH} characters) so BriefReady can extract real deliverables, features, and gaps.`,
       canUseFallback: false,
     };
   }

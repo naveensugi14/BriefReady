@@ -8,9 +8,8 @@ interface WorkflowStepsProps {
 
 const STEPS: { id: AppPage; step: number; label: string; hint: string }[] = [
   { id: 'new-brief', step: 1, label: 'Client Request', hint: 'Paste & mask' },
-  { id: 'analysis-review', step: 2, label: 'Proof & Clarify', hint: 'Verify & replies' },
-  { id: 'brief-preview', step: 3, label: 'Working Draft', hint: 'Edit & save' },
-  { id: 'final-brief', step: 4, label: 'Final & Export', hint: 'PDF · DOCX · MD' },
+  { id: 'analysis-review', step: 2, label: 'Review & Questions', hint: 'Quotes & gaps' },
+  { id: 'brief-preview', step: 3, label: 'Draft Brief & Export', hint: 'Edit & download' },
 ];
 
 export function WorkflowSteps({ currentPage, onNavigate }: WorkflowStepsProps) {

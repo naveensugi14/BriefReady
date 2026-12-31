@@ -1,19 +1,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { Packer } from 'docx';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import analyseHandler from '../api/analyse';
-import replyHandler from '../api/analyse-reply';
 import healthHandler from '../api/health';
 import { buildBriefRecordFromAnalysis } from '../src/lib/analysis/buildAnalysisArtifacts';
 import { buildRuleBasedFallbackAnalysis } from '../src/lib/analysis/fallbackAnalysis';
-import { sanitizePdfText } from '../src/lib/final-brief/exporters/exportPdf';
-import { generateFinalBrief } from '../src/lib/final-brief/generateFinalBrief';
-import {
-  acceptProposedUpdate,
-  buildRuleBasedReplyFallback,
-} from '../src/lib/reply-loop/replyLoop';
+import { formatCompleteBrief } from '../src/lib/brief-generator/formatBrief';
+import { formatQuestionsForCopy } from '../src/lib/clarification/generateQuestions';
 import {
   BRIEFS_STORAGE_KEY,
   exportBriefsBackupJson,
@@ -72,7 +66,7 @@ function createMockRes() {
   };
 }
 
-describe('Phase 8: Production Hardening, Backup, Optimization & Integration', () => {
+describe('Core Round 2: Hardening, Persistence, Backup & API Safety', () => {
   const originalKey = process.env.GEMINI_API_KEY;
   const originalModel = process.env.GEMINI_MODEL;
   let originalStorage: Storage | undefined;
@@ -102,76 +96,33 @@ describe('Phase 8: Production Hardening, Backup, Optimization & Integration', ()
     }
   });
 
-  it('runs the complete end-to-end BriefReady workflow from request to final exports', async () => {
-    // 1. Initial vague request -> fallback analysis
+  it('runs the core Round 2 workflow from pasted request to draft brief and copyable questions', () => {
     const rawRequest =
-      'We need a modern website for dental patients with a booking page. Delivery required by January 15.';
+      'We need a modern website for SweetCrumb bakery with a menu page and order form. Launch ASAP.';
     const fallback = buildRuleBasedFallbackAnalysis(rawRequest, 'Offline test run');
-    let brief = buildBriefRecordFromAnalysis(fallback);
+    const brief = buildBriefRecordFromAnalysis(fallback);
+
+    expect(brief.vagueTerms.length).toBeGreaterThan(0);
+    expect(brief.checklist).toHaveLength(10);
     expect(brief.clarificationQuestions.length).toBeGreaterThan(0);
 
-    // 2. Client reply arrives with budget & updated deadline
-    const reply = buildRuleBasedReplyFallback({
-      replyText:
-        'Actually, delivery is required by January 25. Approved budget is $5,000. We will supply all final copy.',
-      replyId: 'reply-e2e-1',
-      replyLabel: 'Client Reply #1',
-      existingRequirements: brief.requirements,
-      openQuestions: brief.clarificationQuestions,
-    });
+    const copiedQuestions = formatQuestionsForCopy(brief.clarificationQuestions.slice(0, 5));
+    expect(copiedQuestions).toContain('1. ');
+    expect(copiedQuestions).not.toMatch(/launch gate|completion criteria|assumption/i);
 
-    brief = {
-      ...brief,
-      clientReplies: [reply.replyRecord],
-      proposedUpdates: reply.proposedUpdates,
-    };
-
-    // 3. Accept budget & content updates
-    const budgetUpdate = reply.proposedUpdates.find((u) => u.category === 'budget');
-    expect(budgetUpdate).toBeDefined();
-    if (budgetUpdate) {
-      brief = acceptProposedUpdate(brief, budgetUpdate.id);
-    }
-
-    // 4. Generate Final Brief v1.0 & persist to localStorage
-    const gen1 = generateFinalBrief(brief);
-    expect(gen1.document.version).toBe('1.0');
-    brief = {
-      ...brief,
-      finalBrief: gen1.document,
-      finalBriefVersions: gen1.versions,
-    };
     upsertSavedBrief(brief);
-
-    // 5. Simulate browser refresh
     const reloaded = loadSavedBriefs();
     expect(reloaded).toHaveLength(1);
-    expect(reloaded[0].finalBrief?.version).toBe('1.0');
 
-    // 6. Dynamic exporter imports produce valid Markdown, PDF, and DOCX outputs
-    const mdMod = await import('../src/lib/final-brief/exporters/exportMarkdown');
-    const pdfMod = await import('../src/lib/final-brief/exporters/exportPdf');
-    const docxMod = await import('../src/lib/final-brief/exporters/exportDocx');
-
-    const md = mdMod.buildFinalBriefMarkdown(reloaded[0].finalBrief!);
-    expect(md).toContain('$5,000');
-    expect(md).toContain('## 18. Success Criteria');
-
-    const pdf = pdfMod.buildFinalBriefPdf(reloaded[0].finalBrief!);
-    expect(pdf.getNumberOfPages()).toBeGreaterThanOrEqual(3);
-
-    const docxBuffer = await Packer.toBuffer(
-      docxMod.buildFinalBriefDocx(reloaded[0].finalBrief!)
-    );
-    expect(docxBuffer[0]).toBe(0x50);
-    expect(docxBuffer[1]).toBe(0x4b);
+    const markdown = formatCompleteBrief(reloaded[0].document, false);
+    expect(markdown).toContain('To be confirmed');
+    expect(markdown).toContain('## Unresolved Decisions');
   });
 
-  it('recovers gracefully from corrupted localStorage and migrates older saved brief records', () => {
+  it('recovers gracefully from corrupted localStorage and ignores removed legacy fields', () => {
     globalThis.localStorage.setItem(BRIEFS_STORAGE_KEY, 'not-json{{{');
     expect(loadSavedBriefs()).toEqual([]);
 
-    // Older record missing Phase 6/7 optional arrays
     const legacyRecord = [
       {
         id: 'legacy-1',
@@ -187,6 +138,7 @@ describe('Phase 8: Production Hardening, Backup, Optimization & Integration', ()
         vagueTerms: [],
         requirements: [],
         checklist: [],
+        clientReplies: [{ id: 'ignored' }],
         clarificationQuestions: [
           {
             id: 'lq1',
@@ -213,10 +165,7 @@ describe('Phase 8: Production Hardening, Backup, Optimization & Integration', ()
 
     const migrated = loadSavedBriefs();
     expect(migrated).toHaveLength(1);
-    expect(migrated[0].clientReplies).toEqual([]);
-    expect(migrated[0].proposedUpdates).toEqual([]);
-    expect(migrated[0].updateHistory).toEqual([]);
-    expect(migrated[0].clarificationQuestions[0].status).toBe('open');
+    expect(migrated[0].clarificationQuestions[0].priority).toBe(1);
   });
 
   it('exports and restores JSON backups without overwriting existing briefs', () => {
@@ -228,28 +177,19 @@ describe('Phase 8: Production Hardening, Backup, Optimization & Integration', ()
     const backupJson = exportBriefsBackupJson(loadSavedBriefs());
     expect(backupJson).toContain('"schemaVersion": 1');
 
-    // Duplicate import skips without overwriting
     const dupResult = importBriefsBackupJson(backupJson);
     expect(dupResult.ok).toBe(true);
     expect(dupResult.importedCount).toBe(0);
     expect(dupResult.skippedCount).toBe(1);
 
-    // Clear storage then restore
     globalThis.localStorage.clear();
     const restoreResult = importBriefsBackupJson(backupJson);
     expect(restoreResult.ok).toBe(true);
     expect(restoreResult.importedCount).toBe(1);
     expect(loadSavedBriefs()).toHaveLength(1);
 
-    // Reject invalid JSON & wrong schema
     expect(importBriefsBackupJson('invalid{').ok).toBe(false);
     expect(importBriefsBackupJson(JSON.stringify({ wrong: true })).ok).toBe(false);
-  });
-
-  it('sanitizes Unicode punctuation cleanly for jsPDF Helvetica compatibility', () => {
-    const raw = '“Modern” site — launch → Q2 ≥ 90% • €5,000 / ₹50,000 / £3,000…';
-    const clean = sanitizePdfText(raw);
-    expect(clean).toBe('"Modern" site - launch -> Q2 >= 90% - EUR 5,000 / INR 50,000 / GBP 3,000...');
   });
 
   it('validates /api/health without exposing secret values and handles malformed POST bodies', async () => {
@@ -260,6 +200,7 @@ describe('Phase 8: Production Hardening, Backup, Optimization & Integration', ()
     healthHandler({ method: 'GET' } as VercelRequest, health.res);
     expect(health.getStatus()).toBe(200);
     expect(health.getBody()).toEqual({
+      ok: true,
       status: 'ok',
       service: 'briefready-api',
       geminiConfigured: true,
@@ -278,34 +219,25 @@ describe('Phase 8: Production Hardening, Backup, Optimization & Integration', ()
     );
     expect(badAnalyse.getStatus()).toBe(400);
     expect(badAnalyse.getBody().code).toBe('INVALID_REQUEST');
-
-    const badReply = createMockRes();
-    await replyHandler(
-      { method: 'POST', body: '{bad-json' } as VercelRequest,
-      badReply.res
-    );
-    expect(badReply.getStatus()).toBe(400);
-    expect(badReply.getBody().code).toBe('INVALID_REQUEST');
   });
 
-  it('validates vercel.json production headers and API-safe SPA routing fallback', () => {
+  it('validates vercel.json production headers and omits dev-breaking catch-all rewrites', () => {
     const raw = fs.readFileSync(path.resolve(import.meta.dirname, '../vercel.json'), 'utf8');
     const config = JSON.parse(raw) as {
+      framework?: string;
+      buildCommand?: string;
+      outputDirectory?: string;
       headers?: { headers?: { key: string; value: string }[] }[];
       rewrites?: { source: string; destination: string }[];
     };
 
-    const headerKeys =
-      config.headers?.flatMap((h) => h.headers?.map((kv) => kv.key) ?? []) ?? [];
-    expect(headerKeys).toContain('X-Content-Type-Options');
-    expect(headerKeys).toContain('X-Frame-Options');
-    expect(headerKeys).toContain('Referrer-Policy');
-
-    expect(config.rewrites?.[0]).toEqual({
-      source: '/api/(.*)',
-      destination: '/api/$1',
-    });
-    expect(config.rewrites?.[1].source).toContain('(?!api/)');
-    expect(config.rewrites?.[1].destination).toBe('/index.html');
+    expect(config.framework).toBe('vite');
+    expect(config.outputDirectory).toBe('dist');
+    expect(config.rewrites).toBeUndefined();
+    expect(
+      (config.headers ?? []).some((group) =>
+        (group.headers ?? []).some((h) => h.key === 'X-Content-Type-Options')
+      )
+    ).toBe(true);
   });
 });

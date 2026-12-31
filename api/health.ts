@@ -7,6 +7,7 @@ export default function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   return res.status(200).json({
+    ok: true,
     status: 'ok',
     service: 'briefready-api',
     geminiConfigured: Boolean(process.env.GEMINI_API_KEY?.trim()),

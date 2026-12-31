@@ -8,7 +8,6 @@ import type { BriefReadinessStatus, BriefRecord } from '@/types/brief';
 
 interface MyBriefsPageProps {
   briefs: BriefRecord[];
-  showSampleData: boolean;
   onCreateNewBrief: () => void;
   onOpenAnalysis: (briefId: string) => void;
   onOpenPreview: (briefId: string) => void;
@@ -19,7 +18,6 @@ type StatusFilter = 'all' | BriefReadinessStatus;
 
 export function MyBriefsPage({
   briefs,
-  showSampleData,
   onCreateNewBrief,
   onOpenAnalysis,
   onOpenPreview,
@@ -52,7 +50,6 @@ export function MyBriefsPage({
       <PageHeader
         title="My Briefs"
         description="Browse saved project briefs stored locally in your browser, inspect requirement analyses, and open editable previews."
-        badge={showSampleData ? <StatusBadge status="sample" label="Includes Samples" /> : undefined}
         actions={
           <PrimaryButton
             variant="primary"
@@ -68,7 +65,7 @@ export function MyBriefsPage({
         <EmptyState
           icon={<FolderOpen className="h-5 w-5" />}
           title="No saved briefs yet"
-          description="Start by pasting a client request on the New Brief page. Reviewed briefs are saved automatically to your browser localStorage."
+          description="Start by pasting a client request on the New Brief page. Your analysed briefs are saved automatically to browser localStorage."
           action={
             <PrimaryButton
               variant="primary"
@@ -135,16 +132,7 @@ export function MyBriefsPage({
                   >
                     <div>
                       <div className="flex items-start justify-between gap-2">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <StatusBadge status={brief.readinessStatus} />
-                          {brief.isSampleData ? (
-                            <StatusBadge status="sample" label="Sample" />
-                          ) : brief.savedAt ? (
-                            <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-700">
-                              Saved
-                            </span>
-                          ) : null}
-                        </div>
+                        <StatusBadge status={brief.readinessStatus} />
                         <span className="shrink-0 text-[11px] text-slate-400">
                           {brief.updatedAt}
                         </span>
@@ -218,16 +206,14 @@ export function MyBriefsPage({
                           >
                             Preview Brief
                           </PrimaryButton>
-                          {!brief.isSampleData ? (
-                            <button
-                              type="button"
-                              aria-label={`Delete ${brief.title}`}
-                              onClick={() => setConfirmDeleteId(brief.id)}
-                              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                            </button>
-                          ) : null}
+                          <button
+                            type="button"
+                            aria-label={`Delete ${brief.title}`}
+                            onClick={() => setConfirmDeleteId(brief.id)}
+                            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          </button>
                         </div>
                       )}
                     </div>

@@ -1,3 +1,4 @@
+
 import { useState } from 'react';
 import { Plus, X } from 'lucide-react';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
@@ -43,7 +44,7 @@ export function AddRequirementForm({ onAdd, onCancel }: AddRequirementFormProps)
     if (outcome.blockedConfirmation) {
       setFeedback(
         outcome.feedback ??
-          'Saved as Unclear — manual requirements cannot automatically start as Confirmed.'
+        'Saved as Unclear — manual requirements cannot automatically start as Confirmed.'
       );
       return;
     }

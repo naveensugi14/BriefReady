@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ArrowDown,
   ArrowUp,
@@ -60,9 +60,34 @@ export function ClarificationPanel({
   const [customCategory, setCustomCategory] = useState<RequirementCategory>('feature');
   const [customPriority, setCustomPriority] = useState<QuestionPriorityLevel>('high');
   const [copyFeedback, setCopyFeedback] = useState<string | null>(null);
+  const [regenFeedback, setRegenFeedback] = useState<string | null>(null);
+  const regenTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (regenTimerRef.current !== null) {
+        window.clearTimeout(regenTimerRef.current);
+      }
+    };
+  }, []);
 
   const visibleQuestions = showAll ? questions : questions.slice(0, 5);
   const selectedQuestions = questions.filter((q) => q.selected);
+  const copyTargets = selectedQuestions.length > 0 ? selectedQuestions : questions.slice(0, 5);
+
+  const handleRegenerateClick = () => {
+    setEditingId(null);
+    setShowAddForm(false);
+    onGenerate();
+    setRegenFeedback('Questions regenerated');
+    if (regenTimerRef.current !== null) {
+      window.clearTimeout(regenTimerRef.current);
+    }
+    regenTimerRef.current = window.setTimeout(() => {
+      setRegenFeedback(null);
+      regenTimerRef.current = null;
+    }, 2500);
+  };
 
   const flashCopy = (label: string) => {
     setCopyFeedback(label);
@@ -110,13 +135,13 @@ export function ClarificationPanel({
         <div>
           <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
             <HelpCircle className="h-4 w-4 text-slate-500" aria-hidden="true" />
-            Clarification Questions
+            Prioritized Client Questions
             <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600 tabular-nums">
-              {questions.filter((q) => q.status !== 'answered').length} open
+              {questions.length}
             </span>
           </div>
           <p className="mt-1 text-xs text-slate-500">
-            Ranked by blocker impact, scope risk, and timeline risk. Showing top{' '}
+            Plain-English questions ranked by project impact. Showing top{' '}
             {Math.min(5, questions.length)} by default.
           </p>
         </div>
@@ -125,10 +150,20 @@ export function ClarificationPanel({
           <PrimaryButton
             variant="secondary"
             size="sm"
-            leftIcon={<RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />}
-            onClick={onGenerate}
+            leftIcon={
+              regenFeedback ? (
+                <Check className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
+              ) : (
+                <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+              )
+            }
+            onClick={handleRegenerateClick}
           >
-            {questions.length > 0 ? 'Regenerate' : 'Generate Questions'}
+            {regenFeedback
+              ? 'Regenerated'
+              : questions.length > 0
+                ? 'Regenerate'
+                : 'Generate Questions'}
           </PrimaryButton>
           <PrimaryButton
             variant="secondary"
@@ -151,7 +186,7 @@ export function ClarificationPanel({
               }
               onClick={() =>
                 void handleCopyList(
-                  selectedQuestions.length > 0 ? selectedQuestions : questions.slice(0, 5),
+                  copyTargets,
                   selectedQuestions.length > 0
                     ? `Copied ${selectedQuestions.length}`
                     : 'Copied top 5'
@@ -160,12 +195,23 @@ export function ClarificationPanel({
             >
               {copyFeedback ??
                 (selectedQuestions.length > 0
-                  ? `Copy Selected (${selectedQuestions.length})`
-                  : 'Copy Top 5')}
+                  ? `Copy Questions (${selectedQuestions.length})`
+                  : 'Copy Questions')}
             </PrimaryButton>
           ) : null}
         </div>
       </div>
+
+      {regenFeedback ? (
+        <div
+          role="status"
+          aria-live="polite"
+          className="mt-3 flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-800"
+        >
+          <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600" aria-hidden="true" />
+          <span>{regenFeedback} from the current requirements and checklist.</span>
+        </div>
+      ) : null}
 
       {showAddForm ? (
         <form
@@ -177,7 +223,7 @@ export function ClarificationPanel({
             value={customText}
             onChange={(e) => setCustomText(e.target.value)}
             rows={2}
-            placeholder="Write a specific question for the client..."
+            placeholder="Write a specific, plain-English question for the client..."
             className="block w-full rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-900 focus:border-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
           />
           <input
@@ -231,28 +277,23 @@ export function ClarificationPanel({
 
       {questions.length === 0 ? (
         <div className="mt-4 rounded-lg border border-dashed border-slate-300 bg-slate-50 p-5 text-center">
-          <p className="text-xs font-medium text-slate-700">No clarification questions yet</p>
+          <p className="text-xs font-medium text-slate-700">No client questions yet</p>
           <p className="mt-1 text-[11px] text-slate-500">
-            Click <strong>Generate Questions</strong> to rank specific questions from missing
-            checklist items, unclear requirements, vague terms, and contradictions.
+            Click <strong>Generate Questions</strong> to build a prioritized list from missing
+            items, unclear requirements, and vague phrases.
           </p>
         </div>
       ) : (
         <ol className="mt-4 space-y-2.5">
           {visibleQuestions.map((item, visibleIdx) => {
             const actualIndex = questions.findIndex((q) => q.id === item.id);
-            const isAnswered = item.status === 'answered';
             const level = item.priorityLevel ?? 'high';
             const isEditing = editingId === item.id;
 
             return (
               <li
                 key={item.id}
-                className={`rounded-lg border p-3 transition-colors ${
-                  isAnswered
-                    ? 'border-emerald-200 bg-emerald-50/40'
-                    : 'border-slate-200 bg-slate-50/60'
-                }`}
+                className="rounded-lg border border-slate-200 bg-slate-50/60 p-3 transition-colors"
               >
                 {isEditing ? (
                   <div className="space-y-2">
@@ -308,56 +349,27 @@ export function ClarificationPanel({
                             >
                               {level}
                             </span>
-                            <span className="rounded bg-white px-1.5 py-0.5 text-[10px] font-medium text-slate-600 border border-slate-200">
+                            <span className="rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
                               {REQUIREMENT_CATEGORY_LABELS[item.relatedCategory]}
                             </span>
-                            {isAnswered ? (
-                              <span className="inline-flex items-center gap-0.5 rounded-full border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700">
-                                <CheckCircle2 className="h-2.5 w-2.5" aria-hidden="true" />
-                                Answered
-                              </span>
-                            ) : null}
                             {item.isCustom ? (
                               <span className="rounded border border-indigo-200 bg-indigo-50 px-1.5 py-0.5 text-[10px] font-medium text-indigo-700">
                                 Custom
                               </span>
                             ) : null}
                           </div>
-                          <p
-                            className={`text-xs font-medium leading-snug ${
-                              isAnswered ? 'text-slate-600 line-through' : 'text-slate-900'
-                            }`}
-                          >
+                          <p className="text-xs font-medium leading-snug text-slate-900">
                             {item.question}
                           </p>
                           <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
                             <span className="font-medium text-slate-600">Why it matters: </span>
                             {item.whyItMatters}
                           </p>
-                          {item.answerSummary ? (
-                            <p className="mt-1 rounded border border-emerald-200 bg-white px-2 py-1 text-[11px] text-emerald-900">
-                              <span className="font-semibold">
-                                Answer ({item.answeredSourceLabel ?? 'Manual'}):{' '}
-                              </span>
-                              {item.answerSummary}
-                            </p>
-                          ) : null}
                         </div>
                       </div>
                     </div>
 
                     <div className="flex flex-wrap items-center justify-end gap-1 border-t border-slate-200/70 pt-1.5">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onUpdate(item.id, {
-                            status: isAnswered ? 'open' : 'answered',
-                          })
-                        }
-                        className="rounded px-1.5 py-0.5 text-[10px] font-medium text-slate-600 hover:bg-white hover:text-slate-900"
-                      >
-                        {isAnswered ? 'Reopen' : 'Mark Answered'}
-                      </button>
                       <button
                         type="button"
                         disabled={actualIndex === 0}

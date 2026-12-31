@@ -64,15 +64,13 @@ export const ValidatedRequirementSchema = z.object({
   reason: z.string().min(1),
   category: RequirementCategorySchema,
   proofStatus: ProofStatusSchema,
-  origin: z.enum(['ai', 'manual', 'sample', 'client_reply']).optional(),
+  origin: z.enum(['ai', 'manual', 'sample']).optional(),
   userNote: z.string().optional(),
   evidenceStatus: z
     .enum(['verified', 'invalid', 'missing_evidence', 'needs_review'])
     .optional(),
   sourceId: z.string().optional(),
   sourceLabel: z.string().optional(),
-  sourceType: z.enum(['original_request', 'client_reply']).optional(),
-  updatedAt: z.string().optional(),
   enclosingSentence: z.string().optional(),
   negationWarning: z.string().optional(),
   invalidReason: z.string().optional(),
@@ -142,130 +140,6 @@ export type ValidatedAnalysisPayload = z.infer<typeof ValidatedAnalysisPayloadSc
 export type AnalyseSuccessResponse = z.infer<typeof AnalyseSuccessResponseSchema>;
 export type AnalyseErrorResponse = z.infer<typeof AnalyseErrorResponseSchema>;
 export type AnalyseErrorCode = z.infer<typeof AnalyseErrorCodeSchema>;
-
-export const ReplyRequestBodySchema = z.object({
-  replyText: z
-    .string()
-    .trim()
-    .min(1, 'Please paste the client reply before submitting.')
-    .max(
-      MAX_REQUEST_LENGTH,
-      `Reply text is too long (maximum ${MAX_REQUEST_LENGTH.toLocaleString()} characters).`
-    ),
-  originalRequest: z.string().max(MAX_REQUEST_LENGTH).default(''),
-  existingRequirements: z
-    .array(
-      z.object({
-        id: z.string(),
-        category: RequirementCategorySchema,
-        classification: RequirementClassificationSchema,
-        description: z.string(),
-      })
-    )
-    .max(80)
-    .default([]),
-  openQuestions: z
-    .array(
-      z.object({
-        id: z.string(),
-        question: z.string(),
-        relatedCategory: RequirementCategorySchema,
-      })
-    )
-    .max(40)
-    .default([]),
-});
-
-export const RawReplyUpdateSchema = z.object({
-  changeType: z.enum(['new', 'updated', 'contradiction']),
-  targetRequirementId: z.string().nullable().optional(),
-  category: RequirementCategorySchema,
-  previousValue: z.string().nullable().optional(),
-  newValue: z.string().trim().min(1),
-  proposedClassification: RequirementClassificationSchema,
-  sourceQuote: z.string().nullable().optional(),
-  whatChanged: z.string().trim().min(1),
-  questionId: z.string().nullable().optional(),
-  containsNegation: z.boolean().optional(),
-});
-
-export const RawReplyAnalysisSchema = z.object({
-  updates: z.array(RawReplyUpdateSchema).max(40),
-  answeredQuestionIds: z.array(z.string()).default([]),
-  unansweredQuestionIds: z.array(z.string()).default([]),
-  warnings: z.array(z.string().trim().min(1)).max(20).default([]),
-});
-
-export const ReplySuccessResponseSchema = z.object({
-  source: z.literal('gemini'),
-  replyAnalysis: RawReplyAnalysisSchema,
-  meta: z.object({
-    redactions: z.object({
-      emails: z.number().int().min(0),
-      phones: z.number().int().min(0),
-    }),
-    model: z.string().optional(),
-  }),
-  analysedAt: z.string(),
-});
-
-export const GEMINI_REPLY_JSON_SCHEMA = {
-  type: 'object',
-  required: ['updates', 'answeredQuestionIds', 'unansweredQuestionIds', 'warnings'],
-  properties: {
-    updates: {
-      type: 'array',
-      description: 'New, updated, or contradictory facts extracted strictly from the client reply.',
-      items: {
-        type: 'object',
-        required: [
-          'changeType',
-          'category',
-          'newValue',
-          'proposedClassification',
-          'sourceQuote',
-          'whatChanged',
-        ],
-        properties: {
-          changeType: { type: 'string', enum: ['new', 'updated', 'contradiction'] },
-          targetRequirementId: { type: 'string', nullable: true },
-          category: {
-            type: 'string',
-            enum: [
-              'objective',
-              'target_users',
-              'pages_screens',
-              'deliverable',
-              'feature',
-              'content',
-              'design',
-              'constraint',
-              'timeline',
-              'budget',
-              'responsibility',
-              'completion_criteria',
-              'other',
-            ],
-          },
-          previousValue: { type: 'string', nullable: true },
-          newValue: { type: 'string' },
-          proposedClassification: { type: 'string', enum: ['confirmed', 'unclear', 'missing'] },
-          sourceQuote: {
-            type: 'string',
-            nullable: true,
-            description: 'EXACT verbatim substring copied ONLY from <client_reply>.',
-          },
-          whatChanged: { type: 'string' },
-          questionId: { type: 'string', nullable: true },
-          containsNegation: { type: 'boolean' },
-        },
-      },
-    },
-    answeredQuestionIds: { type: 'array', items: { type: 'string' } },
-    unansweredQuestionIds: { type: 'array', items: { type: 'string' } },
-    warnings: { type: 'array', items: { type: 'string' } },
-  },
-} as const;
 
 /**
  * Plain JSON Schema passed to Gemini `responseJsonSchema` so responses

@@ -1,8 +1,9 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
-import { Loader2 } from 'lucide-react';
+import { FilePlus2, FolderOpen, Loader2 } from 'lucide-react';
 import { Header } from '@/components/layout/Header';
 import { Sidebar } from '@/components/layout/Sidebar';
-import { SAMPLE_BRIEFS } from '@/data/sampleData';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { buildBriefRecordFromAnalysis } from '@/lib/analysis/buildAnalysisArtifacts';
 import { buildRuleBasedFallbackAnalysis } from '@/lib/analysis/fallbackAnalysis';
 import {
@@ -16,14 +17,8 @@ import {
   generateClarificationQuestions,
   reorderQuestions,
 } from '@/lib/clarification/generateQuestions';
-import { generateFinalBrief } from '@/lib/final-brief/generateFinalBrief';
 import { recalculateReviewState } from '@/lib/gap-check/readiness';
-import {
-  acceptProposedUpdate,
-  buildAllSources,
-  buildRuleBasedReplyFallback,
-  rejectProposedUpdate,
-} from '@/lib/reply-loop/replyLoop';
+import { DEFAULT_SOURCE_ID, DEFAULT_SOURCE_LABEL } from '@/lib/proof-check/proofCheck';
 import {
   deleteSavedBrief,
   loadSavedBriefs,
@@ -31,20 +26,16 @@ import {
 } from '@/lib/storage/briefStorage';
 import { OverviewPage } from '@/pages/OverviewPage';
 import { analyseClientRequest } from '@/services/analyseClient';
-import { analyseClientReply } from '@/services/replyClient';
 import type {
   AppPage,
   BriefDocumentSection,
   BriefRecord,
   ClarificationQuestion,
-  ClientReplyRecord,
-  ProposedBriefUpdate,
   QuestionPriorityLevel,
   RequirementCategory,
-  UpdateHistoryEntry,
+  SourceDocument,
 } from '@/types/brief';
 
-// Route-level code splitting keeps the initial JS bundle lean
 const NewBriefPage = lazy(() =>
   import('@/pages/NewBriefPage').then((m) => ({ default: m.NewBriefPage }))
 );
@@ -62,9 +53,6 @@ const AnalysisReviewPage = lazy(() =>
 );
 const BriefPreviewPage = lazy(() =>
   import('@/pages/BriefPreviewPage').then((m) => ({ default: m.BriefPreviewPage }))
-);
-const FinalBriefPage = lazy(() =>
-  import('@/pages/FinalBriefPage').then((m) => ({ default: m.FinalBriefPage }))
 );
 
 function PageFallback() {
@@ -91,72 +79,58 @@ const PAGE_META: Record<AppPage, { title: string; description: string }> = {
   },
   'how-it-works': {
     title: 'How It Works',
-    description: 'The evidence-backed workflow behind BriefReady',
+    description: 'The citation-backed workflow behind BriefReady',
   },
   settings: {
     title: 'Settings',
-    description: 'Workspace preferences, JSON backups, and configuration notes',
+    description: 'JSON backups and server-side configuration notes',
   },
   'analysis-review': {
     title: 'Analysis Review',
-    description: 'Verify quotes, manage questions, and loop in client replies',
+    description: 'Review verbatim citations, vague phrases, checklist, and client questions',
   },
   'brief-preview': {
-    title: 'Brief Preview',
-    description: 'Editable project specification ready to save and share',
-  },
-  'final-brief': {
-    title: 'Final Brief & Export',
-    description: 'Client-ready 18-section brief with PDF, DOCX, and Markdown export',
+    title: 'Draft Brief & Export',
+    description: 'Edit confirmed scope, copy the brief, or export clean Markdown',
   },
 };
+
+function getOriginalSources(brief: BriefRecord): SourceDocument[] {
+  return [
+    {
+      id: DEFAULT_SOURCE_ID,
+      label: DEFAULT_SOURCE_LABEL,
+      text: brief.originalRequest,
+    },
+  ];
+}
 
 export function App() {
   const [currentPage, setCurrentPage] = useState<AppPage>('overview');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [showSampleData, setShowSampleData] = useState(true);
   const [savedBriefs, setSavedBriefs] = useState<BriefRecord[]>(() => loadSavedBriefs());
-  const [activeBrief, setActiveBrief] = useState<BriefRecord>(
-    () => loadSavedBriefs()[0] ?? SAMPLE_BRIEFS[0]
+  const [activeBrief, setActiveBrief] = useState<BriefRecord | null>(
+    () => loadSavedBriefs()[0] ?? null
   );
   const [requestText, setRequestText] = useState('');
-  const [replyText, setReplyText] = useState('');
   const [isAnalysing, setIsAnalysing] = useState(false);
-  const [isAnalysingReply, setIsAnalysingReply] = useState(false);
   const [savedFeedback, setSavedFeedback] = useState(false);
-  const [versionNotice, setVersionNotice] = useState<string | null>(null);
   const [analysisError, setAnalysisError] = useState<{
     message: string;
     canUseFallback: boolean;
   } | null>(null);
-  const [replyError, setReplyError] = useState<{
-    message: string;
-    canUseFallback: boolean;
-  } | null>(null);
 
-  // Synchronous in-flight refs prevent accidental duplicate API submissions
   const analyseInFlightRef = useRef(false);
-  const replyInFlightRef = useRef(false);
 
-  const visibleBriefs = showSampleData ? [...savedBriefs, ...SAMPLE_BRIEFS] : savedBriefs;
-
-  const findBriefById = (id: string): BriefRecord => {
-    return (
-      savedBriefs.find((b) => b.id === id) ??
-      SAMPLE_BRIEFS.find((b) => b.id === id) ??
-      SAMPLE_BRIEFS[0]
-    );
+  const findBriefById = (id: string): BriefRecord | null => {
+    return savedBriefs.find((b) => b.id === id) ?? savedBriefs[0] ?? null;
   };
 
   const commitBriefUpdate = (nextBrief: BriefRecord, persistImmediately = true) => {
-    const normalized: BriefRecord = nextBrief.isSampleData
-      ? {
-          ...nextBrief,
-          id: `saved-${Date.now()}`,
-          isSampleData: false,
-          clientLabel: `${nextBrief.clientLabel} (working copy)`,
-        }
-      : nextBrief;
+    const normalized: BriefRecord = {
+      ...nextBrief,
+      isSampleData: false,
+    };
 
     setActiveBrief(normalized);
 
@@ -171,21 +145,6 @@ export function App() {
   };
 
   const handleNavigate = (page: AppPage) => {
-    if (page === 'final-brief') {
-      const outcome = generateFinalBrief(activeBrief);
-      if (!activeBrief.finalBrief || outcome.versionIncremented) {
-        commitBriefUpdate({
-          ...activeBrief,
-          finalBrief: outcome.document,
-          finalBriefVersions: outcome.versions,
-        });
-      }
-      setVersionNotice(
-        outcome.versionIncremented
-          ? `Generated new document version v${outcome.document.version} based on updated confirmed information.`
-          : null
-      );
-    }
     setCurrentPage(page);
     setMobileMenuOpen(false);
     window.scrollTo({ top: 0, behavior: 'auto' });
@@ -193,7 +152,6 @@ export function App() {
 
   const handleOpenAnalysis = (briefId: string) => {
     setActiveBrief(findBriefById(briefId));
-    setReplyError(null);
     handleNavigate('analysis-review');
   };
 
@@ -202,25 +160,8 @@ export function App() {
     handleNavigate('brief-preview');
   };
 
-  const handleOpenFinalBrief = () => {
-    handleNavigate('final-brief');
-  };
-
-  const handleRegenerateFinalBrief = () => {
-    const outcome = generateFinalBrief(activeBrief);
-    commitBriefUpdate({
-      ...activeBrief,
-      finalBrief: outcome.document,
-      finalBriefVersions: outcome.versions,
-    });
-    setVersionNotice(
-      outcome.versionIncremented
-        ? `Content changed — generated new version v${outcome.document.version}. Previous version preserved in history.`
-        : `No meaningful changes detected — kept version v${outcome.document.version}.`
-    );
-  };
-
   const handleSaveCurrentBrief = () => {
+    if (!activeBrief) return;
     commitBriefUpdate(activeBrief, true);
     setSavedFeedback(true);
     window.setTimeout(() => setSavedFeedback(false), 2000);
@@ -229,13 +170,14 @@ export function App() {
   const handleDeleteSavedBrief = (briefId: string) => {
     const next = deleteSavedBrief(briefId);
     setSavedBriefs(next);
-    if (activeBrief.id === briefId) {
-      setActiveBrief(next[0] ?? SAMPLE_BRIEFS[0]);
+    if (activeBrief?.id === briefId) {
+      setActiveBrief(next[0] ?? null);
     }
   };
 
   const applyRequirementsChange = (nextRequirements: BriefRecord['requirements']) => {
-    const sources = buildAllSources(activeBrief);
+    if (!activeBrief) return;
+    const sources = getOriginalSources(activeBrief);
     const recalculated = recalculateReviewState(nextRequirements, sources);
     const checked = recalculated.proofCheck.requirements;
     const confirmedCount = checked.filter((r) => r.classification === 'confirmed').length;
@@ -266,37 +208,58 @@ export function App() {
     id: string,
     draft: RequirementDraftInput
   ): RequirementUpdateOutcome => {
+    if (!activeBrief) {
+      throw new Error('No active brief selected.');
+    }
     const existing = activeBrief.requirements.find((r) => r.id === id) ?? null;
-    const sources = buildAllSources(activeBrief);
-    const outcome = applyRequirementUpdate(existing, draft, sources);
-    const nextRequirements = activeBrief.requirements.map((r) =>
-      r.id === id ? outcome.item : r
-    );
-    applyRequirementsChange(nextRequirements);
+    const outcome = applyRequirementUpdate(existing, draft, getOriginalSources(activeBrief));
+    if (!outcome.blockedConfirmation) {
+      const nextRequirements = activeBrief.requirements.map((r) =>
+        r.id === id ? outcome.item : r
+      );
+      applyRequirementsChange(nextRequirements);
+    }
     return outcome;
   };
 
   const handleAddRequirement = (draft: RequirementDraftInput): RequirementUpdateOutcome => {
-    const sources = buildAllSources(activeBrief);
-    const outcome = applyRequirementUpdate(null, draft, sources, { isManualCreate: true });
+    if (!activeBrief) {
+      throw new Error('No active brief selected.');
+    }
+    const outcome = applyRequirementUpdate(null, draft, getOriginalSources(activeBrief), {
+      isManualCreate: true,
+    });
     applyRequirementsChange([...activeBrief.requirements, outcome.item]);
     return outcome;
   };
 
   const handleDeleteRequirement = (id: string) => {
+    if (!activeBrief) return;
     applyRequirementsChange(activeBrief.requirements.filter((r) => r.id !== id));
   };
 
   const handleGenerateQuestions = () => {
-    const sources = buildAllSources(activeBrief);
-    const review = recalculateReviewState(activeBrief.requirements, sources);
+    if (!activeBrief) return;
+    const review = recalculateReviewState(
+      activeBrief.requirements,
+      getOriginalSources(activeBrief)
+    );
     const generated = generateClarificationQuestions({
       requirements: review.proofCheck.requirements,
       checklist: review.gapCheck.items,
       vagueTerms: activeBrief.vagueTermFindings,
-      existingQuestions: activeBrief.clarificationQuestions,
+      existingQuestions: [],
     });
-    commitBriefUpdate({ ...activeBrief, clarificationQuestions: generated });
+    commitBriefUpdate(
+      {
+        ...activeBrief,
+        requirements: review.proofCheck.requirements,
+        checklist: review.gapCheck.items,
+        clarificationQuestions: generated,
+        updatedAt: 'Questions regenerated',
+      },
+      true
+    );
   };
 
   const handleAddCustomQuestion = (params: {
@@ -305,6 +268,7 @@ export function App() {
     relatedCategory: RequirementCategory;
     priorityLevel: QuestionPriorityLevel;
   }) => {
+    if (!activeBrief) return;
     const custom = createCustomQuestion(params);
     const next = [custom, ...activeBrief.clarificationQuestions].map((q, idx) => ({
       ...q,
@@ -314,6 +278,7 @@ export function App() {
   };
 
   const handleUpdateQuestion = (id: string, patch: Partial<ClarificationQuestion>) => {
+    if (!activeBrief) return;
     const next = activeBrief.clarificationQuestions.map((q) =>
       q.id === id ? { ...q, ...patch } : q
     );
@@ -321,6 +286,7 @@ export function App() {
   };
 
   const handleDeleteQuestion = (id: string) => {
+    if (!activeBrief) return;
     const next = activeBrief.clarificationQuestions
       .filter((q) => q.id !== id)
       .map((q, idx) => ({ ...q, priority: idx + 1 }));
@@ -328,110 +294,13 @@ export function App() {
   };
 
   const handleReorderQuestions = (fromIndex: number, toIndex: number) => {
+    if (!activeBrief) return;
     const next = reorderQuestions(activeBrief.clarificationQuestions, fromIndex, toIndex);
     commitBriefUpdate({ ...activeBrief, clarificationQuestions: next });
   };
 
-  const appendReplyAnalysis = (
-    replyRecord: ClientReplyRecord,
-    newProposed: ProposedBriefUpdate[],
-    answeredIds: string[] = []
-  ) => {
-    const historyEntry: UpdateHistoryEntry = {
-      id: `hist-${Date.now()}`,
-      timestamp: replyRecord.receivedAt,
-      action: 'reply_analysed',
-      replyLabel: replyRecord.label,
-      summary: `Analysed ${replyRecord.label} (${replyRecord.analysisSource === 'gemini' ? 'Gemini AI' : 'rule-based fallback'}) — ${newProposed.length} proposed update${newProposed.length === 1 ? '' : 's'} found.`,
-    };
-
-    const nextQuestions =
-      answeredIds.length > 0
-        ? activeBrief.clarificationQuestions.map((q) =>
-            answeredIds.includes(q.id)
-              ? { ...q, status: 'answered' as const, answeredSourceLabel: replyRecord.label }
-              : q
-          )
-        : activeBrief.clarificationQuestions;
-
-    commitBriefUpdate({
-      ...activeBrief,
-      clarificationQuestions: nextQuestions,
-      clientReplies: [replyRecord, ...(activeBrief.clientReplies ?? [])],
-      proposedUpdates: [...newProposed, ...(activeBrief.proposedUpdates ?? [])],
-      updateHistory: [historyEntry, ...(activeBrief.updateHistory ?? [])],
-      updatedAt: `${replyRecord.label} received`,
-    });
-    setReplyText('');
-    setReplyError(null);
-  };
-
-  const handleSubmitReply = async () => {
-    if (replyInFlightRef.current) return;
-    replyInFlightRef.current = true;
-    setReplyError(null);
-    setIsAnalysingReply(true);
-
-    try {
-      const nextNumber = (activeBrief.clientReplies?.length ?? 0) + 1;
-      const replyId = `reply-${Date.now()}`;
-      const replyLabel = `Client Reply #${nextNumber}`;
-
-      const outcome = await analyseClientReply({
-        replyText,
-        replyId,
-        replyLabel,
-        originalRequest: activeBrief.originalRequest,
-        existingRequirements: activeBrief.requirements,
-        openQuestions: activeBrief.clarificationQuestions,
-      });
-
-      if (!outcome.ok) {
-        setReplyError({
-          message: outcome.message,
-          canUseFallback: outcome.canUseFallback,
-        });
-        return;
-      }
-
-      appendReplyAnalysis(
-        outcome.replyRecord,
-        outcome.proposedUpdates,
-        outcome.answeredQuestionIds
-      );
-    } finally {
-      replyInFlightRef.current = false;
-      setIsAnalysingReply(false);
-    }
-  };
-
-  const handleRunReplyFallback = () => {
-    if (!replyText.trim() || replyInFlightRef.current) return;
-    const nextNumber = (activeBrief.clientReplies?.length ?? 0) + 1;
-    const replyId = `reply-${Date.now()}`;
-    const replyLabel = `Client Reply #${nextNumber}`;
-
-    const { replyRecord, proposedUpdates } = buildRuleBasedReplyFallback({
-      replyText,
-      replyId,
-      replyLabel,
-      existingRequirements: activeBrief.requirements,
-      openQuestions: activeBrief.clarificationQuestions,
-      failureReason: replyError?.message,
-    });
-
-    appendReplyAnalysis(replyRecord, proposedUpdates);
-  };
-
-  const handleAcceptUpdate = (updateId: string) => {
-    commitBriefUpdate(acceptProposedUpdate(activeBrief, updateId), true);
-  };
-
-  const handleRejectUpdate = (updateId: string) => {
-    commitBriefUpdate(rejectProposedUpdate(activeBrief, updateId), true);
-  };
-
   const handleUpdateDocument = (nextDocument: BriefDocumentSection) => {
+    if (!activeBrief) return;
     commitBriefUpdate(
       {
         ...activeBrief,
@@ -445,6 +314,7 @@ export function App() {
   };
 
   const handleResetDocument = () => {
+    if (!activeBrief) return;
     const regenerated = generateProjectBrief(activeBrief.title, activeBrief.requirements);
     commitBriefUpdate(
       {
@@ -475,7 +345,9 @@ export function App() {
 
       const record = buildBriefRecordFromAnalysis(outcome.result);
       commitBriefUpdate(record, true);
-      handleNavigate('analysis-review');
+      setCurrentPage('analysis-review');
+      setMobileMenuOpen(false);
+      window.scrollTo({ top: 0, behavior: 'auto' });
     } finally {
       analyseInFlightRef.current = false;
       setIsAnalysing(false);
@@ -496,12 +368,9 @@ export function App() {
     const record = buildBriefRecordFromAnalysis(fallback);
     commitBriefUpdate(record, true);
     setAnalysisError(null);
-    handleNavigate('analysis-review');
-  };
-
-  const handleOpenSampleDemo = () => {
-    setActiveBrief(SAMPLE_BRIEFS[0]);
-    handleNavigate('analysis-review');
+    setCurrentPage('analysis-review');
+    setMobileMenuOpen(false);
+    window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
   useEffect(() => {
@@ -518,6 +387,23 @@ export function App() {
   }, [mobileMenuOpen]);
 
   const activeMeta = PAGE_META[currentPage];
+
+  const renderNoBriefSelected = () => (
+    <EmptyState
+      icon={<FolderOpen className="h-5 w-5" />}
+      title="No project brief selected yet"
+      description="Create your first brief by pasting a real client project request on the New Brief page."
+      action={
+        <PrimaryButton
+          variant="primary"
+          leftIcon={<FilePlus2 className="h-4 w-4" aria-hidden="true" />}
+          onClick={() => handleNavigate('new-brief')}
+        >
+          Create New Brief
+        </PrimaryButton>
+      }
+    />
+  );
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
@@ -542,9 +428,7 @@ export function App() {
           <Suspense fallback={<PageFallback />}>
             {currentPage === 'overview' ? (
               <OverviewPage
-                briefs={visibleBriefs}
-                showSampleData={showSampleData}
-                onToggleSampleData={() => setShowSampleData((prev) => !prev)}
+                briefs={savedBriefs}
                 onCreateNewBrief={() => handleNavigate('new-brief')}
                 onOpenAnalysis={handleOpenAnalysis}
                 onOpenPreview={handleOpenPreview}
@@ -565,7 +449,6 @@ export function App() {
                   void handleAnalyseRequest();
                 }}
                 onRunFallback={handleRunFallback}
-                onOpenSampleDemo={handleOpenSampleDemo}
                 onNavigate={handleNavigate}
                 isAnalysing={isAnalysing}
                 errorMessage={analysisError?.message ?? null}
@@ -575,8 +458,7 @@ export function App() {
 
             {currentPage === 'my-briefs' ? (
               <MyBriefsPage
-                briefs={visibleBriefs}
-                showSampleData={showSampleData}
+                briefs={savedBriefs}
                 onCreateNewBrief={() => handleNavigate('new-brief')}
                 onOpenAnalysis={handleOpenAnalysis}
                 onOpenPreview={handleOpenPreview}
@@ -590,12 +472,10 @@ export function App() {
 
             {currentPage === 'settings' ? (
               <SettingsPage
-                showSampleData={showSampleData}
-                onToggleSampleData={() => setShowSampleData((prev) => !prev)}
                 savedBriefs={savedBriefs}
                 onBriefsRestored={(restored) => {
                   setSavedBriefs(restored);
-                  if (restored.length > 0 && activeBrief.isSampleData) {
+                  if (restored.length > 0 && !activeBrief) {
                     setActiveBrief(restored[0]);
                   }
                 }}
@@ -603,65 +483,42 @@ export function App() {
             ) : null}
 
             {currentPage === 'analysis-review' ? (
-              <AnalysisReviewPage
-                brief={activeBrief}
-                onBackToNewBrief={() => handleNavigate('new-brief')}
-                onOpenPreview={handleOpenFinalBrief}
-                onNavigate={handleNavigate}
-                onSaveBrief={handleSaveCurrentBrief}
-                savedFeedback={savedFeedback}
-                onUpdateRequirement={handleUpdateRequirement}
-                onAddRequirement={handleAddRequirement}
-                onDeleteRequirement={handleDeleteRequirement}
-                onGenerateQuestions={handleGenerateQuestions}
-                onAddCustomQuestion={handleAddCustomQuestion}
-                onUpdateQuestion={handleUpdateQuestion}
-                onDeleteQuestion={handleDeleteQuestion}
-                onReorderQuestions={handleReorderQuestions}
-                replyText={replyText}
-                onChangeReplyText={(value) => {
-                  setReplyText(value);
-                  if (replyError) {
-                    setReplyError(null);
-                  }
-                }}
-                onSubmitReply={() => {
-                  void handleSubmitReply();
-                }}
-                onRunReplyFallback={handleRunReplyFallback}
-                isAnalysingReply={isAnalysingReply}
-                replyError={replyError}
-                onAcceptUpdate={handleAcceptUpdate}
-                onRejectUpdate={handleRejectUpdate}
-              />
+              activeBrief ? (
+                <AnalysisReviewPage
+                  brief={activeBrief}
+                  onBackToNewBrief={() => handleNavigate('new-brief')}
+                  onOpenPreview={() => handleNavigate('brief-preview')}
+                  onNavigate={handleNavigate}
+                  onSaveBrief={handleSaveCurrentBrief}
+                  savedFeedback={savedFeedback}
+                  onUpdateRequirement={handleUpdateRequirement}
+                  onAddRequirement={handleAddRequirement}
+                  onDeleteRequirement={handleDeleteRequirement}
+                  onGenerateQuestions={handleGenerateQuestions}
+                  onAddCustomQuestion={handleAddCustomQuestion}
+                  onUpdateQuestion={handleUpdateQuestion}
+                  onDeleteQuestion={handleDeleteQuestion}
+                  onReorderQuestions={handleReorderQuestions}
+                />
+              ) : (
+                renderNoBriefSelected()
+              )
             ) : null}
 
             {currentPage === 'brief-preview' ? (
-              <BriefPreviewPage
-                brief={activeBrief}
-                onBackToAnalysis={() => handleNavigate('analysis-review')}
-                onNavigate={handleNavigate}
-                onUpdateDocument={handleUpdateDocument}
-                onResetDocument={handleResetDocument}
-                onSaveBrief={handleSaveCurrentBrief}
-                savedFeedback={savedFeedback}
-              />
-            ) : null}
-
-            {currentPage === 'final-brief' ? (
-              <FinalBriefPage
-                brief={activeBrief}
-                finalBrief={activeBrief.finalBrief ?? generateFinalBrief(activeBrief).document}
-                versions={
-                  activeBrief.finalBriefVersions ?? [
-                    activeBrief.finalBrief ?? generateFinalBrief(activeBrief).document,
-                  ]
-                }
-                versionNotice={versionNotice}
-                onRegenerate={handleRegenerateFinalBrief}
-                onBackToClarifications={() => handleNavigate('analysis-review')}
-                onNavigate={handleNavigate}
-              />
+              activeBrief ? (
+                <BriefPreviewPage
+                  brief={activeBrief}
+                  onBackToAnalysis={() => handleNavigate('analysis-review')}
+                  onNavigate={handleNavigate}
+                  onUpdateDocument={handleUpdateDocument}
+                  onResetDocument={handleResetDocument}
+                  onSaveBrief={handleSaveCurrentBrief}
+                  savedFeedback={savedFeedback}
+                />
+              ) : (
+                renderNoBriefSelected()
+              )
             ) : null}
           </Suspense>
         </main>

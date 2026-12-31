@@ -5,7 +5,6 @@ import {
   BookmarkCheck,
   Check,
   FileText,
-  Info,
   ListChecks,
   MessageSquareQuote,
   Plus,
@@ -13,10 +12,8 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { ClarificationPanel } from '@/components/clarification/ClarificationPanel';
-import { ReadinessSummaryCard } from '@/components/gap-check/ReadinessSummaryCard';
 import { AddRequirementForm } from '@/components/proof-check/AddRequirementForm';
 import { HighlightedSourceText } from '@/components/proof-check/HighlightedSourceText';
-import { ClientReplySection } from '@/components/reply-loop/ClientReplySection';
 import { ChecklistItem } from '@/components/ui/ChecklistItem';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
@@ -28,8 +25,7 @@ import type {
   RequirementUpdateOutcome,
 } from '@/lib/brief-generator/generateBrief';
 import { recalculateReviewState } from '@/lib/gap-check/readiness';
-import { DEFAULT_SOURCE_ID } from '@/lib/proof-check/proofCheck';
-import { buildAllSources } from '@/lib/reply-loop/replyLoop';
+import { DEFAULT_SOURCE_ID, DEFAULT_SOURCE_LABEL } from '@/lib/proof-check/proofCheck';
 import type {
   AppPage,
   BriefRecord,
@@ -60,14 +56,6 @@ interface AnalysisReviewPageProps {
   onUpdateQuestion: (id: string, patch: Partial<ClarificationQuestion>) => void;
   onDeleteQuestion: (id: string) => void;
   onReorderQuestions: (fromIndex: number, toIndex: number) => void;
-  replyText: string;
-  onChangeReplyText: (text: string) => void;
-  onSubmitReply: () => void;
-  onRunReplyFallback: () => void;
-  isAnalysingReply: boolean;
-  replyError: { message: string; canUseFallback: boolean } | null;
-  onAcceptUpdate: (updateId: string) => void;
-  onRejectUpdate: (updateId: string) => void;
 }
 
 type RequirementFilter = 'all' | RequirementClassification;
@@ -87,46 +75,35 @@ export function AnalysisReviewPage({
   onUpdateQuestion,
   onDeleteQuestion,
   onReorderQuestions,
-  replyText,
-  onChangeReplyText,
-  onSubmitReply,
-  onRunReplyFallback,
-  isAnalysingReply,
-  replyError,
-  onAcceptUpdate,
-  onRejectUpdate,
 }: AnalysisReviewPageProps) {
   const [filter, setFilter] = useState<RequirementFilter>('all');
   const [activeHighlightReqId, setActiveHighlightReqId] = useState<string | null>(null);
   const [activeOccurrenceIndex, setActiveOccurrenceIndex] = useState(0);
-  const [activeSourceId, setActiveSourceId] = useState<string>(DEFAULT_SOURCE_ID);
   const [showAddForm, setShowAddForm] = useState(false);
 
-  // Verify ALL requirements against their true source (Original Request OR Client Reply!)
-  const sources = useMemo(() => buildAllSources(brief), [brief]);
-
-  const currentSource =
-    sources.find((s) => s.id === activeSourceId) ?? sources[0];
+  const originalSource = useMemo(
+    () => [
+      {
+        id: DEFAULT_SOURCE_ID,
+        label: DEFAULT_SOURCE_LABEL,
+        text: brief.originalRequest,
+      },
+    ],
+    [brief.originalRequest]
+  );
 
   const reviewState = useMemo(
-    () => recalculateReviewState(brief.requirements, sources),
-    [brief.requirements, sources]
+    () => recalculateReviewState(brief.requirements, originalSource),
+    [brief.requirements, originalSource]
   );
 
   const checkedRequirements = reviewState.proofCheck.requirements;
   const proofSummary = reviewState.proofCheck.summary;
   const gapCheck = reviewState.gapCheck;
-  const readiness = reviewState.readiness;
 
   const activeHighlightReq = activeHighlightReqId
     ? checkedRequirements.find((r) => r.id === activeHighlightReqId) ?? null
     : null;
-
-  const activeHighlightMatchesCurrentSource =
-    activeHighlightReq &&
-    (activeHighlightReq.sourceId ?? DEFAULT_SOURCE_ID) === currentSource.id
-      ? activeHighlightReq
-      : null;
 
   const filteredRequirements =
     filter === 'all'
@@ -139,12 +116,8 @@ export function AnalysisReviewPage({
 
   const isLiveGemini = brief.analysisSource === 'gemini';
   const isFallback = brief.analysisSource === 'fallback';
-  const isSample = brief.isSampleData;
 
   const handleLocateQuote = (requirement: RequirementItem) => {
-    const reqSourceId = requirement.sourceId ?? DEFAULT_SOURCE_ID;
-    setActiveSourceId(reqSourceId);
-
     if (activeHighlightReqId === requirement.id) {
       const total = requirement.occurrences?.length ?? 0;
       if (total > 1) {
@@ -156,12 +129,6 @@ export function AnalysisReviewPage({
     setActiveOccurrenceIndex(0);
   };
 
-  const handleJumpToBlocker = (blockerId: string) => {
-    const targetId =
-      blockerId === 'invalid_evidence' ? 'requirement-evidence-panel' : 'gap-check-panel';
-    document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
-
   const tabs: { id: RequirementFilter; label: string; count: number }[] = [
     { id: 'all', label: 'All', count: checkedRequirements.length },
     { id: 'confirmed', label: 'Confirmed', count: confirmedCount },
@@ -171,18 +138,13 @@ export function AnalysisReviewPage({
 
   const sourceBadge = isLiveGemini ? (
     <StatusBadge status="ai" label="Gemini AI Analysis" />
-  ) : isFallback ? (
-    <StatusBadge status="fallback" label="Rule-Based Fallback" />
   ) : (
-    <StatusBadge status="sample" label="Demonstration Data" />
+    <StatusBadge status="fallback" label="Rule-Based Fallback" />
   );
 
   const vagueFindings = brief.vagueTermFindings ?? [];
   const warnings = brief.warnings ?? [];
   const meta = brief.analysisMeta;
-  const openQuestionsCount = brief.clarificationQuestions.filter(
-    (q) => q.status !== 'answered'
-  ).length;
 
   return (
     <div className="space-y-5">
@@ -222,27 +184,13 @@ export function AnalysisReviewPage({
               leftIcon={<FileText className="h-4 w-4" aria-hidden="true" />}
               onClick={onOpenPreview}
             >
-              Final Brief &amp; Export
+              Draft Brief &amp; Export
             </PrimaryButton>
           </>
         }
       />
 
-      {isSample ? (
-        <div
-          role="note"
-          className="flex items-start gap-2.5 rounded-xl border border-sky-200 bg-sky-50/80 px-4 py-3 text-xs leading-relaxed text-sky-950"
-        >
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-sky-700" aria-hidden="true" />
-          <div>
-            <p className="font-semibold">Demonstration data — sample brief.</p>
-            <p className="mt-0.5 text-sky-900">
-              Edit requirements, generate clarification questions, or test pasting a client reply
-              below — changes save to a local working copy in browser storage.
-            </p>
-          </div>
-        </div>
-      ) : isFallback ? (
+      {isFallback ? (
         <div
           role="note"
           className="flex items-start gap-2.5 rounded-xl border border-amber-300 bg-amber-50/90 px-4 py-3 text-xs leading-relaxed text-amber-950"
@@ -253,8 +201,8 @@ export function AnalysisReviewPage({
               Rule-based fallback mode — Gemini AI was unavailable.
             </p>
             <p className="mt-0.5 text-amber-900">
-              Review requirements, manage clarification questions, and process client replies below.
-              Every change recalculates Proof Check, Gap Check, and Start Readiness automatically.
+              Review extracted items, vague phrases, and checklist gaps below. Edit any item or
+              generate your draft brief with unresolved fields kept as &ldquo;To be confirmed&rdquo;.
             </p>
           </div>
         </div>
@@ -266,11 +214,11 @@ export function AnalysisReviewPage({
           <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-indigo-700" aria-hidden="true" />
           <div>
             <p className="font-semibold">
-              Evidence-checked AI analysis — quote matching does not prove correct interpretation.
+              Citation-verified extraction — quote matching does not prove correct interpretation.
             </p>
             <p className="mt-0.5 text-indigo-900">
-              Edit AI mistakes, ask ranked clarification questions, and paste client replies to
-              resolve blockers without silently overwriting earlier statements.
+              Review every Confirmed, Unclear, and Missing item side-by-side with the original
+              client wording before drafting your brief.
               {meta && (meta.redactions.emails > 0 || meta.redactions.phones > 0)
                 ? ` Privacy masking redacted ${meta.redactions.emails} email(s) and ${meta.redactions.phones} phone number(s).`
                 : ''}
@@ -279,21 +227,15 @@ export function AnalysisReviewPage({
         </div>
       )}
 
-      {/* Start Readiness & Critical Blockers Summary */}
-      <ReadinessSummaryCard
-        readiness={readiness}
-        onJumpToBlocker={handleJumpToBlocker}
-      />
-
-      {/* Proof Check Summary Strip with proportional bar */}
+      {/* Citation Verification Summary Strip */}
       <section
-        aria-label="Proof Check verification status"
+        aria-label="Citation verification status"
         className="space-y-2.5 rounded-xl border border-slate-200/90 bg-white px-4 py-3.5 shadow-xs"
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-xs font-semibold text-slate-800">
             <ShieldCheck className="h-4 w-4 text-slate-500" aria-hidden="true" />
-            Proof Check Verification
+            Citation Verification
           </div>
           <div className="flex flex-wrap items-center gap-2 text-[11px] tabular-nums">
             <StatusBadge status="verified" label={`Verified: ${proofSummary.verifiedCount}`} />
@@ -358,60 +300,27 @@ export function AnalysisReviewPage({
         </div>
       ) : null}
 
-      {/* Main two-column review layout */}
+      {/* Side-by-side layout: Original request + Vague terms | Extracted items + Checklist + Questions */}
       <div className="grid gap-6 xl:grid-cols-[400px_1fr]">
-        {/* Multi-source Proof Check viewer (Original Request + Client Replies, sticky on desktop) */}
         <section className="space-y-4 xl:sticky xl:top-20 xl:self-start">
           <div className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-xs">
             <div className="mb-3 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
                 <MessageSquareQuote className="h-4 w-4 text-slate-500" aria-hidden="true" />
-                Source Documents
+                Original Client Request
               </div>
               <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600">
-                {currentSource.id === DEFAULT_SOURCE_ID
-                  ? isSample
-                    ? 'Sample Source'
-                    : 'Unchanged'
-                  : 'Client Reply'}
+                Read-only
               </span>
             </div>
 
-            {sources.length > 1 ? (
-              <div
-                role="tablist"
-                aria-label="Switch source document"
-                className="mb-3 flex flex-wrap gap-1 rounded-lg border border-slate-200 bg-slate-100/70 p-1"
-              >
-                {sources.map((src) => {
-                  const isActive = currentSource.id === src.id;
-                  return (
-                    <button
-                      key={src.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={isActive}
-                      onClick={() => setActiveSourceId(src.id)}
-                      className={`rounded-md px-2 py-1 text-[11px] font-medium transition-colors ${
-                        isActive
-                          ? 'bg-white text-slate-900 shadow-xs'
-                          : 'text-slate-600 hover:text-slate-900'
-                      }`}
-                    >
-                      {src.id === DEFAULT_SOURCE_ID ? 'Original Request' : src.label}
-                    </button>
-                  );
-                })}
-              </div>
-            ) : null}
-
             <HighlightedSourceText
-              sourceText={currentSource.text}
-              occurrences={activeHighlightMatchesCurrentSource?.occurrences ?? []}
+              sourceText={brief.originalRequest}
+              occurrences={activeHighlightReq?.occurrences ?? []}
               activeOccurrenceIndex={activeOccurrenceIndex}
               activeQuoteLabel={
-                activeHighlightMatchesCurrentSource
-                  ? `${activeHighlightMatchesCurrentSource.category.replace(/_/g, ' ')} · ${currentSource.label}`
+                activeHighlightReq
+                  ? `${activeHighlightReq.category.replace(/_/g, ' ')} · Original Request`
                   : null
               }
               onSelectOccurrence={setActiveOccurrenceIndex}
@@ -422,14 +331,14 @@ export function AnalysisReviewPage({
             />
 
             <p className="mt-2.5 text-[11px] text-slate-500">
-              All source texts remain read-only. Clicking “Locate in source” on any requirement
-              jumps straight to its matching document and highlights the quote.
+              Original wording is preserved unchanged. Click &ldquo;Locate in source&rdquo; on any
+              item to highlight its verbatim quote here.
             </p>
 
             {vagueFindings.length > 0 ? (
               <div className="mt-4 border-t border-slate-100 pt-3">
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                  Vague Language Detected ({vagueFindings.length})
+                  Vague Phrases Flagged ({vagueFindings.length})
                 </p>
                 <ul className="mt-2.5 space-y-2.5">
                   {vagueFindings.map((finding, idx) => (
@@ -454,7 +363,7 @@ export function AnalysisReviewPage({
             ) : brief.vagueTerms.length > 0 ? (
               <div className="mt-4 border-t border-slate-100 pt-3">
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                  {isSample ? 'Flagged Vague Terms (Demo)' : 'Flagged Vague Terms'}
+                  Flagged Vague Terms
                 </p>
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {brief.vagueTerms.map((term) => (
@@ -471,12 +380,11 @@ export function AnalysisReviewPage({
           </div>
         </section>
 
-        {/* Requirements, Gap Check, Clarification Questions, and Client Reply Loop */}
         <section className="space-y-6">
           <div id="requirement-evidence-panel" className="scroll-mt-24 space-y-4">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <h2 className="text-sm font-semibold text-slate-900">Requirement Evidence</h2>
+                <h2 className="text-sm font-semibold text-slate-900">Extracted Requirements</h2>
                 <p className="text-xs text-slate-500">
                   Edit descriptions, classifications, categories, quotations, or add missing
                   requirements manually.
@@ -561,7 +469,7 @@ export function AnalysisReviewPage({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
                 <ListChecks className="h-4 w-4 text-slate-500" aria-hidden="true" />
-                Project Completeness Checklist (Gap Check)
+                Deliverables &amp; Completeness Checklist
               </div>
               <span className="text-xs font-medium text-slate-500 tabular-nums">
                 {gapCheck.coveredCount} covered · {gapCheck.partialCount} partial ·{' '}
@@ -576,7 +484,6 @@ export function AnalysisReviewPage({
             </div>
           </div>
 
-          {/* Part A: Clarification Engine */}
           <ClarificationPanel
             questions={brief.clarificationQuestions}
             onGenerate={onGenerateQuestions}
@@ -584,22 +491,6 @@ export function AnalysisReviewPage({
             onUpdate={onUpdateQuestion}
             onDelete={onDeleteQuestion}
             onReorder={onReorderQuestions}
-          />
-
-          {/* Part B: Client Reply Loop */}
-          <ClientReplySection
-            replyText={replyText}
-            onChangeReplyText={onChangeReplyText}
-            onSubmitReply={onSubmitReply}
-            onRunReplyFallback={onRunReplyFallback}
-            isAnalysingReply={isAnalysingReply}
-            replyError={replyError}
-            clientReplies={brief.clientReplies ?? []}
-            proposedUpdates={brief.proposedUpdates ?? []}
-            updateHistory={brief.updateHistory ?? []}
-            onAcceptUpdate={onAcceptUpdate}
-            onRejectUpdate={onRejectUpdate}
-            openQuestionsCount={openQuestionsCount}
           />
         </section>
       </div>

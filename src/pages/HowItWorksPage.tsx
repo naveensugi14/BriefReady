@@ -4,7 +4,6 @@ import {
   HelpCircle,
   ListChecks,
   MessageSquarePlus,
-  RefreshCw,
   ShieldCheck,
   Sparkles,
 } from 'lucide-react';
@@ -20,43 +19,43 @@ const STEPS = [
     number: '01',
     title: 'Paste the original client request',
     description:
-      'Drop in the raw email, chat message, or call summary. BriefReady preserves the original text read-only and detects common vague terms.',
+      'Drop in the raw email, chat message, or call notes. BriefReady preserves the exact wording read-only and masks detected emails and phone numbers before AI analysis.',
     icon: MessageSquarePlus,
   },
   {
     number: '02',
-    title: 'Extract & classify with evidence',
+    title: 'Extract & classify with citations',
     description:
-      'Server-side Gemini analysis (with rule-based fallback) categorises requirements as Confirmed, Unclear, or Missing without inventing deliverables.',
+      'Server-side Gemini analysis (with deterministic rule-based fallback) extracts deliverables, features, constraints, dates, and responsibilities as Confirmed, Unclear, or Missing.',
     icon: Sparkles,
   },
   {
     number: '03',
-    title: 'Proof Check every quotation',
+    title: 'Verify verbatim quotes & vague terms',
     description:
-      'Deterministic checks verify each supporting quote against its exact source text, highlight matches inline, and flag negations and invalid citations.',
+      'Every Confirmed and Unclear item is checked against the original request with inline highlighting, while vague phrases like "modern", "simple", or "ASAP" are flagged clearly.',
     icon: ShieldCheck,
   },
   {
     number: '04',
-    title: 'Audit the 10-item Gap Check',
+    title: 'Audit the deliverables checklist',
     description:
-      'A fixed checklist tracks objective, target users, pages, features, content, design, deadline, budget, responsibilities, and definition of done.',
+      'A fixed 10-item checklist tracks objective, target users, pages, features, content, design, deadline, budget, responsibilities, and definition of done.',
     icon: ListChecks,
   },
   {
     number: '05',
-    title: 'Manage ranked clarification questions',
+    title: 'Copy prioritized client questions',
     description:
-      'Prioritised questions are generated from missing items, unclear requirements, vague phrases, and contradictions — ready to edit, reorder, and copy.',
+      'Plain-English questions with concrete examples are ranked from missing details, unclear requirements, and vague terms — ready to edit and copy in one click.',
     icon: HelpCircle,
   },
   {
     number: '06',
-    title: 'Close the loop with client replies',
+    title: 'Edit & export the draft brief',
     description:
-      'Paste client replies to extract verified answers, detect changed deadlines and contradictions, accept or reject updates, and keep full change history.',
-    icon: RefreshCw,
+      'Generate an editable draft brief using only confirmed details, keep unresolved fields marked "To be confirmed", copy sections, or export clean Markdown.',
+    icon: FileText,
   },
 ];
 
@@ -65,7 +64,7 @@ export function HowItWorksPage({ onCreateNewBrief }: HowItWorksPageProps) {
     <div className="space-y-6">
       <PageHeader
         title="How It Works"
-        description="BriefReady combines server-side AI extraction with deterministic quotation, gap, and reply-verification engines so teams never start on guesswork."
+        description="BriefReady combines server-side AI extraction with deterministic citation checks so freelancers and small teams turn vague client requests into clear draft briefs."
         actions={
           <PrimaryButton
             variant="primary"
@@ -109,24 +108,23 @@ export function HowItWorksPage({ onCreateNewBrief }: HowItWorksPageProps) {
           <div>
             <p className="font-semibold text-slate-800">Server-side AI only</p>
             <p className="mt-1">
-              Gemini API keys remain strictly inside Vercel serverless functions (
-              <code className="font-mono text-slate-700">/api/analyse</code> and{' '}
-              <code className="font-mono text-slate-700">/api/analyse-reply</code>) and are never
-              exposed to browser code.
+              Gemini API keys remain strictly inside the Vercel serverless function (
+              <code className="font-mono text-slate-700">/api/analyse</code>) and are never exposed
+              to browser code.
             </p>
           </div>
           <div>
             <p className="font-semibold text-slate-800">Quote check ≠ blind trust</p>
             <p className="mt-1">
-              Verifying a quote exists in its source prevents invented citations, but humans still
-              review negations, contradictions, and proposed reply updates before accepting them.
+              Verifying a quote exists in the original text prevents invented citations, while
+              humans still review negations and vague wording before finalizing scope.
             </p>
           </div>
           <div>
             <p className="font-semibold text-slate-800">Privacy-first local storage</p>
             <p className="mt-1">
-              Briefs, questions, replies, and change history stay in browser localStorage with no
-              account system. Email addresses and phone numbers are masked before AI calls.
+              Briefs and clarification questions stay in browser localStorage with no account
+              system. Email addresses and phone numbers are masked before AI calls.
             </p>
           </div>
         </div>

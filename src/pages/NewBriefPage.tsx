@@ -7,12 +7,10 @@ import {
   FileText,
   Loader2,
   ShieldAlert,
-  Sparkles,
 } from 'lucide-react';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { WorkflowSteps } from '@/components/ui/WorkflowSteps';
-import { EXAMPLE_CLIENT_REQUEST } from '@/data/sampleData';
 import { MAX_REQUEST_LENGTH } from '@/schemas/analysis';
 import type { AppPage } from '@/types/brief';
 
@@ -21,30 +19,11 @@ interface NewBriefPageProps {
   onChangeRequestText: (value: string) => void;
   onAnalyseRequest: () => void;
   onRunFallback: () => void;
-  onOpenSampleDemo: () => void;
   onNavigate: (page: AppPage) => void;
   isAnalysing: boolean;
   errorMessage: string | null;
   canUseFallback: boolean;
 }
-
-const STARTER_EXAMPLES = [
-  {
-    id: 'clinic',
-    label: 'Clinic Website',
-    text: EXAMPLE_CLIENT_REQUEST,
-  },
-  {
-    id: 'vague',
-    label: 'Very Vague',
-    text: 'Hey! We need a modern, simple, user-friendly website that looks super professional and fast. Hoping to launch ASAP — let us know cost!',
-  },
-  {
-    id: 'negation-contradiction',
-    label: 'Negation & Conflict',
-    text: 'We need a static website only with no backend, and we do not need a blog. It also must have customer login and online booking. Please exclude payment processing. Launch ASAP, though no rush on the deadline.',
-  },
-];
 
 const RECOMMENDED_CONTEXT = [
   'Emails, Slack/WhatsApp messages, or call notes from the client',
@@ -58,7 +37,6 @@ export function NewBriefPage({
   onChangeRequestText,
   onAnalyseRequest,
   onRunFallback,
-  onOpenSampleDemo,
   onNavigate,
   isAnalysing,
   errorMessage,
@@ -83,16 +61,6 @@ export function NewBriefPage({
       <PageHeader
         title="New Brief"
         description="Paste an unstructured client project request below to extract evidence-backed requirements, vague expressions, and missing details."
-        actions={
-          <PrimaryButton
-            variant="secondary"
-            size="sm"
-            onClick={onOpenSampleDemo}
-            disabled={isAnalysing}
-          >
-            View Sample Demo
-          </PrimaryButton>
-        }
       />
 
       <div className="grid gap-6 lg:grid-cols-[1fr_290px]">
@@ -106,31 +74,17 @@ export function NewBriefPage({
                 Original client request
               </label>
 
-              <div className="flex flex-wrap items-center gap-1.5">
-                {STARTER_EXAMPLES.map((example) => (
-                  <button
-                    key={example.id}
-                    type="button"
-                    disabled={isAnalysing}
-                    onClick={() => onChangeRequestText(example.text)}
-                    className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-600 transition-colors hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 disabled:opacity-50"
-                  >
-                    <Sparkles className="h-3 w-3 text-slate-400" aria-hidden="true" />
-                    {example.label}
-                  </button>
-                ))}
-                {charCount > 0 ? (
-                  <button
-                    type="button"
-                    disabled={isAnalysing}
-                    onClick={() => onChangeRequestText('')}
-                    className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-slate-500 transition-colors hover:bg-slate-200/70 hover:text-slate-900 disabled:opacity-50"
-                  >
-                    <Eraser className="h-3 w-3" aria-hidden="true" />
-                    Clear
-                  </button>
-                ) : null}
-              </div>
+              {charCount > 0 ? (
+                <button
+                  type="button"
+                  disabled={isAnalysing}
+                  onClick={() => onChangeRequestText('')}
+                  className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-slate-500 transition-colors hover:bg-slate-200/70 hover:text-slate-900 disabled:opacity-50"
+                >
+                  <Eraser className="h-3 w-3" aria-hidden="true" />
+                  Clear
+                </button>
+              ) : null}
             </div>
 
             <div className="p-5 sm:p-6">
@@ -156,7 +110,6 @@ export function NewBriefPage({
                 }`}
               />
 
-              {/* Subtle character limit bar */}
               <div className="mt-3 h-1 w-full overflow-hidden rounded-full bg-slate-100">
                 <div
                   className={`h-full rounded-full transition-all duration-150 ${meterColor}`}

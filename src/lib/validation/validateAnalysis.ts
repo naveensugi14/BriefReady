@@ -83,11 +83,8 @@ export function validateAiAnalysis(
   const validatedRequirements: RequirementItem[] = data.requirements.map((item, index) => {
     const id = item.id?.trim() || `req-${index + 1}`;
     const rawQuote = typeof item.sourceQuote === 'string' ? item.sourceQuote.trim() : null;
-    const hasNegation = Boolean(
-      item.containsNegation ||
-        detectNegation(item.description) ||
-        (rawQuote ? detectNegation(rawQuote) : false)
-    );
+    const quoteNegation = rawQuote ? detectNegation(rawQuote) : false;
+    const hasNegation = Boolean(quoteNegation);
     const isContradictory = Boolean(item.isContradictory);
 
     if (isContradictory) {
@@ -186,7 +183,7 @@ export function validateAiAnalysis(
 
   if (negationFlaggedCount > 0) {
     warnings.push(
-      `${negationFlaggedCount} requirement${negationFlaggedCount === 1 ? '' : 's'} contain negation words. Matching a quote does not prove correct interpretation — please review carefully.`
+      `${negationFlaggedCount} requirement${negationFlaggedCount === 1 ? ' contains' : 's contain'} negation words. Matching a quote does not prove correct interpretation — please review carefully.`
     );
   }
 

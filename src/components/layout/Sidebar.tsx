@@ -40,9 +40,7 @@ export function Sidebar({
   onCloseMobile,
 }: SidebarProps) {
   const activeNavId: AppPage =
-    currentPage === 'analysis-review' ||
-    currentPage === 'brief-preview' ||
-    currentPage === 'final-brief'
+    currentPage === 'analysis-review' || currentPage === 'brief-preview'
       ? 'my-briefs'
       : currentPage;
 

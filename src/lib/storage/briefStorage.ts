@@ -35,62 +35,8 @@ const ClarificationQuestionSchema = z.object({
   whyItMatters: z.string(),
   relatedCategory: RequirementCategorySchema,
   relatedRequirementId: z.string().optional(),
-  status: z.enum(['open', 'answered', 'dismissed']).optional(),
   selected: z.boolean().optional(),
   isCustom: z.boolean().optional(),
-  answerSummary: z.string().optional(),
-  answeredSourceLabel: z.string().optional(),
-  answeredAt: z.string().optional(),
-});
-
-const ClientReplyRecordSchema = z.object({
-  id: z.string(),
-  label: z.string(),
-  text: z.string(),
-  receivedAt: z.string(),
-  analysisSource: z.enum(['gemini', 'fallback']),
-  redactions: z.object({
-    emails: z.number().int().min(0),
-    phones: z.number().int().min(0),
-  }),
-  unansweredQuestionIds: z.array(z.string()),
-  warnings: z.array(z.string()),
-});
-
-const ProposedBriefUpdateSchema = z.object({
-  id: z.string(),
-  replyId: z.string(),
-  replyLabel: z.string(),
-  createdAt: z.string(),
-  decidedAt: z.string().optional(),
-  status: z.enum(['pending', 'accepted', 'rejected']),
-  changeType: z.enum(['new', 'updated', 'contradiction']),
-  targetRequirementId: z.string().optional(),
-  category: RequirementCategorySchema,
-  previousValue: z.string().nullable(),
-  newValue: z.string(),
-  proposedClassification: z.enum(['confirmed', 'unclear', 'missing']),
-  sourceId: z.string(),
-  sourceLabel: z.string(),
-  sourceType: z.enum(['original_request', 'client_reply']),
-  sourceQuote: z.string().nullable(),
-  evidenceStatus: z.enum(['verified', 'invalid', 'missing_evidence', 'needs_review']),
-  whatChanged: z.string(),
-  invalidReason: z.string().optional(),
-  containsNegation: z.boolean().optional(),
-  questionId: z.string().optional(),
-});
-
-const UpdateHistoryEntrySchema = z.object({
-  id: z.string(),
-  timestamp: z.string(),
-  action: z.enum(['reply_analysed', 'update_accepted', 'update_rejected']),
-  replyLabel: z.string().optional(),
-  category: RequirementCategorySchema.optional(),
-  previousValue: z.string().nullable().optional(),
-  newValue: z.string().optional(),
-  sourceQuote: z.string().nullable().optional(),
-  summary: z.string(),
 });
 
 const BriefDocumentSectionSchema = z.object({
@@ -108,65 +54,6 @@ const BriefDocumentSectionSchema = z.object({
   definitionOfDone: z.string(),
   acceptanceConditions: z.array(z.string()).optional(),
   unresolvedDecisions: z.array(z.string()),
-});
-
-const FinalBriefTableRowSchema = z.object({
-  label: z.string(),
-  value: z.string(),
-  source: z.string().optional(),
-  status: z.string().optional(),
-});
-
-const FinalBriefSectionSchema = z.object({
-  id: z.string(),
-  number: z.number().int().min(1),
-  title: z.string(),
-  content: z.string().optional(),
-  bullets: z.array(z.string()).optional(),
-  tableRows: z.array(FinalBriefTableRowSchema).optional(),
-  statusLabel: z.enum(['confirmed', 'assumption', 'unresolved', 'not_specified']),
-  note: z.string().optional(),
-});
-
-const FinalBriefContradictionRowSchema = z.object({
-  id: z.string(),
-  category: RequirementCategorySchema,
-  previousValue: z.string().nullable(),
-  newValue: z.string(),
-  sourceLabel: z.string(),
-  sourceQuote: z.string().nullable(),
-});
-
-const FinalBriefCompletionWarningSchema = z.object({
-  id: z.string(),
-  severity: z.enum(['warning', 'critical']),
-  title: z.string(),
-  detail: z.string(),
-});
-
-const FinalBriefCompletionReportSchema = z.object({
-  status: z.enum(['final', 'draft']),
-  isReadyForFinal: z.boolean(),
-  unansweredCriticalCount: z.number().int().min(0),
-  unresolvedContradictionsCount: z.number().int().min(0),
-  missingMandatorySections: z.array(z.string()),
-  assumptionsCount: z.number().int().min(0),
-  warnings: z.array(FinalBriefCompletionWarningSchema),
-});
-
-const FinalBriefDocumentSchema = z.object({
-  version: z.string(),
-  versionNumber: z.number().int().min(1),
-  contentHash: z.string(),
-  status: z.enum(['final', 'draft']),
-  generatedAt: z.string(),
-  title: z.string(),
-  subtitle: z.string(),
-  clientLabel: z.string(),
-  sourceSummary: z.string(),
-  sections: z.array(FinalBriefSectionSchema),
-  unresolvedContradictions: z.array(FinalBriefContradictionRowSchema),
-  completionReport: FinalBriefCompletionReportSchema,
 });
 
 export const SavedBriefRecordSchema = z.object({
@@ -188,11 +75,6 @@ export const SavedBriefRecordSchema = z.object({
   requirements: z.array(ValidatedRequirementSchema),
   checklist: z.array(GapChecklistEntrySchema),
   clarificationQuestions: z.array(ClarificationQuestionSchema),
-  clientReplies: z.array(ClientReplyRecordSchema).optional(),
-  proposedUpdates: z.array(ProposedBriefUpdateSchema).optional(),
-  updateHistory: z.array(UpdateHistoryEntrySchema).optional(),
-  finalBrief: FinalBriefDocumentSchema.optional(),
-  finalBriefVersions: z.array(FinalBriefDocumentSchema).optional(),
   document: BriefDocumentSectionSchema,
   warnings: z.array(z.string()).optional(),
   analysisMeta: AnalysisMetaSchema.optional(),
@@ -210,14 +92,10 @@ function normalizeLoadedBrief(raw: BriefRecord): BriefRecord {
   return {
     ...raw,
     isSampleData: false,
-    clientReplies: raw.clientReplies ?? [],
-    proposedUpdates: raw.proposedUpdates ?? [],
-    updateHistory: raw.updateHistory ?? [],
     warnings: raw.warnings ?? [],
     clarificationQuestions: (raw.clarificationQuestions ?? []).map((q, idx) => ({
       ...q,
       priority: q.priority ?? idx + 1,
-      status: q.status ?? 'open',
       selected: q.selected ?? idx < 5,
     })),
   };

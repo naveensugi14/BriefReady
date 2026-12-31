@@ -81,7 +81,7 @@ export type ProofStatus = 'verified' | 'unverified' | 'needs_review' | 'not_appl
 
 export type EvidenceStatus = 'verified' | 'invalid' | 'missing_evidence' | 'needs_review';
 
-export type RequirementOrigin = 'ai' | 'manual' | 'sample' | 'client_reply';
+export type RequirementOrigin = 'ai' | 'manual' | 'sample';
 
 export interface SourceDocument {
   id: string;
@@ -109,8 +109,6 @@ export interface RequirementItem {
   evidenceStatus?: EvidenceStatus;
   sourceId?: string;
   sourceLabel?: string;
-  sourceType?: 'original_request' | 'client_reply';
-  updatedAt?: string;
   enclosingSentence?: string;
   occurrences?: QuoteOccurrence[];
   negationWarning?: string;
@@ -208,7 +206,6 @@ export interface ReadinessSummary {
   missingCount: number;
 }
 
-export type QuestionStatus = 'open' | 'answered' | 'dismissed';
 export type QuestionPriorityLevel = 'critical' | 'high' | 'medium';
 
 export interface ClarificationQuestion {
@@ -219,65 +216,8 @@ export interface ClarificationQuestion {
   whyItMatters: string;
   relatedCategory: RequirementCategory;
   relatedRequirementId?: string;
-  status?: QuestionStatus;
   selected?: boolean;
   isCustom?: boolean;
-  answerSummary?: string;
-  answeredSourceLabel?: string;
-  answeredAt?: string;
-}
-
-export interface ClientReplyRecord {
-  id: string;
-  label: string;
-  text: string;
-  receivedAt: string;
-  analysisSource: 'gemini' | 'fallback';
-  redactions: {
-    emails: number;
-    phones: number;
-  };
-  unansweredQuestionIds: string[];
-  warnings: string[];
-}
-
-export type ProposedUpdateStatus = 'pending' | 'accepted' | 'rejected';
-export type ProposedChangeType = 'new' | 'updated' | 'contradiction';
-
-export interface ProposedBriefUpdate {
-  id: string;
-  replyId: string;
-  replyLabel: string;
-  createdAt: string;
-  decidedAt?: string;
-  status: ProposedUpdateStatus;
-  changeType: ProposedChangeType;
-  targetRequirementId?: string;
-  category: RequirementCategory;
-  previousValue: string | null;
-  newValue: string;
-  proposedClassification: RequirementClassification;
-  sourceId: string;
-  sourceLabel: string;
-  sourceType: 'original_request' | 'client_reply';
-  sourceQuote: string | null;
-  evidenceStatus: EvidenceStatus;
-  whatChanged: string;
-  invalidReason?: string;
-  containsNegation?: boolean;
-  questionId?: string;
-}
-
-export interface UpdateHistoryEntry {
-  id: string;
-  timestamp: string;
-  action: 'reply_analysed' | 'update_accepted' | 'update_rejected';
-  replyLabel?: string;
-  category?: RequirementCategory;
-  previousValue?: string | null;
-  newValue?: string;
-  sourceQuote?: string | null;
-  summary: string;
 }
 
 export interface BriefDocumentSection {
@@ -306,73 +246,6 @@ export interface BriefConsistencyReport {
 
 export type BriefReadinessStatus = 'ready' | 'needs_clarification' | 'draft';
 
-export type FinalBriefStatus = 'final' | 'draft';
-
-export type FinalBriefSectionStatus =
-  | 'confirmed'
-  | 'assumption'
-  | 'unresolved'
-  | 'not_specified';
-
-export interface FinalBriefTableRow {
-  label: string;
-  value: string;
-  source?: string;
-  status?: string;
-}
-
-export interface FinalBriefSection {
-  id: string;
-  number: number;
-  title: string;
-  content?: string;
-  bullets?: string[];
-  tableRows?: FinalBriefTableRow[];
-  statusLabel: FinalBriefSectionStatus;
-  note?: string;
-}
-
-export interface FinalBriefContradictionRow {
-  id: string;
-  category: RequirementCategory;
-  previousValue: string | null;
-  newValue: string;
-  sourceLabel: string;
-  sourceQuote: string | null;
-}
-
-export interface FinalBriefCompletionWarning {
-  id: string;
-  severity: 'warning' | 'critical';
-  title: string;
-  detail: string;
-}
-
-export interface FinalBriefCompletionReport {
-  status: FinalBriefStatus;
-  isReadyForFinal: boolean;
-  unansweredCriticalCount: number;
-  unresolvedContradictionsCount: number;
-  missingMandatorySections: string[];
-  assumptionsCount: number;
-  warnings: FinalBriefCompletionWarning[];
-}
-
-export interface FinalBriefDocument {
-  version: string;
-  versionNumber: number;
-  contentHash: string;
-  status: FinalBriefStatus;
-  generatedAt: string;
-  title: string;
-  subtitle: string;
-  clientLabel: string;
-  sourceSummary: string;
-  sections: FinalBriefSection[];
-  unresolvedContradictions: FinalBriefContradictionRow[];
-  completionReport: FinalBriefCompletionReport;
-}
-
 export interface BriefRecord {
   id: string;
   title: string;
@@ -392,11 +265,6 @@ export interface BriefRecord {
   requirements: RequirementItem[];
   checklist: GapChecklistEntry[];
   clarificationQuestions: ClarificationQuestion[];
-  clientReplies?: ClientReplyRecord[];
-  proposedUpdates?: ProposedBriefUpdate[];
-  updateHistory?: UpdateHistoryEntry[];
-  finalBrief?: FinalBriefDocument;
-  finalBriefVersions?: FinalBriefDocument[];
   document: BriefDocumentSection;
   warnings?: string[];
   analysisMeta?: AnalysisMeta;
@@ -409,5 +277,4 @@ export type AppPage =
   | 'how-it-works'
   | 'settings'
   | 'analysis-review'
-  | 'brief-preview'
-  | 'final-brief';
+  | 'brief-preview';

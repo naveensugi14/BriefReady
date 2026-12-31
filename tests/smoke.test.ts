@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { formatBriefAsPlainText, SAMPLE_BRIEFS } from '../src/data/sampleData';
+import { formatCompleteBrief } from '../src/lib/brief-generator/formatBrief';
 import { GAP_CHECKLIST_ITEMS } from '../src/types/brief';
 
-describe('BriefReady Phase 1 & 2 foundation', () => {
+describe('BriefReady foundation', () => {
   it('defines the fixed 10-item Gap Check checklist', () => {
     expect(GAP_CHECKLIST_ITEMS).toHaveLength(10);
     expect(GAP_CHECKLIST_ITEMS.map((item) => item.label)).toEqual([
@@ -19,23 +19,23 @@ describe('BriefReady Phase 1 & 2 foundation', () => {
     ]);
   });
 
-  it('ensures sample briefs have all 10 checklist entries and valid source quotes', () => {
-    for (const brief of SAMPLE_BRIEFS) {
-      expect(brief.checklist).toHaveLength(10);
-      expect(brief.isSampleData).toBe(true);
-      for (const req of brief.requirements) {
-        if (req.sourceQuote) {
-          expect(brief.originalRequest).toContain(req.sourceQuote);
-        }
-      }
-    }
-  });
-
-  it('labels copied sample brief output clearly as demonstration data', () => {
-    const primary = SAMPLE_BRIEFS[0];
-    const exported = formatBriefAsPlainText(primary.document, primary.isSampleData);
-    expect(exported).toContain('SAMPLE PREVIEW');
-    expect(exported).toContain(primary.document.title);
+  it('formats real project briefs without sample watermarks', () => {
+    const exported = formatCompleteBrief(
+      {
+        title: 'Client Portal Specification',
+        objective: 'Provide self-service status tracking.',
+        confirmedScope: ['Status dashboard'],
+        deliverables: ['Responsive web app'],
+        constraints: ['To be confirmed'],
+        responsibilities: ['To be confirmed'],
+        timeline: 'To be confirmed',
+        definitionOfDone: 'To be confirmed',
+        unresolvedDecisions: ['Confirm launch date'],
+      },
+      false
+    );
+    expect(exported).toContain('# Client Portal Specification');
+    expect(exported).not.toContain('SAMPLE PREVIEW');
     expect(exported).toContain('## Unresolved Decisions');
   });
 });

@@ -153,7 +153,8 @@ const CATEGORY_SIGNAL_RULES: CategorySignalRule[] = [
     checklistId: 'deadline',
     category: 'timeline',
     label: 'Deadline',
-    pattern: /\b(deadline|asap|launch|by\s+\w+|q[1-4]|week|month|january|february|march|april|may|june|july|august|september|october|november|december|\d{1,2}\/\d{1,2}|timeline|urgent|soon)\b/i,
+    pattern:
+      /\b(deadline|asap|launch|by\s+(?:end\s+of|next|this|tomorrow|today|monday|tuesday|wednesday|thursday|friday|saturday|sunday|\d|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)|q[1-4]|week|month|january|february|march|april|may|june|july|august|september|october|november|december|\d{1,2}\/\d{1,2}|timeline|urgent|soon)\b/i,
     missingReason: 'No deadline or target timeline was detected in the request.',
     partialReason: 'Timing phrase matched; confirm an exact calendar deadline.',
   },
@@ -315,7 +316,7 @@ export function buildRuleBasedFallbackAnalysis(
 
   if (negationFlaggedCount > 0) {
     warnings.push(
-      `${negationFlaggedCount} matched sentence${negationFlaggedCount === 1 ? '' : 's'} contain negation words — double-check exclusions.`
+      `${negationFlaggedCount} matched sentence${negationFlaggedCount === 1 ? ' contains' : 's contain'} negation words — double-check exclusions.`
     );
   }
 

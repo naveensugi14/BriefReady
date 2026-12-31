@@ -72,7 +72,21 @@ export function runGapCheck(requirements: RequirementItem[]): GapCheckResult {
         getEffectiveEvidenceStatus(req) === 'needs_review' ||
         Boolean(req.isContradictory)
     );
-    const hasMissingItem = related.some((req) => req.classification === 'missing');
+    const verifiedConfirmedCategories = new Set(
+      related
+        .filter(
+          (req) =>
+            req.classification === 'confirmed' &&
+            getEffectiveEvidenceStatus(req) === 'verified' &&
+            !req.isContradictory
+        )
+        .map((req) => req.category)
+    );
+    const hasMissingItem = related.some(
+      (req) =>
+        req.classification === 'missing' &&
+        !verifiedConfirmedCategories.has(req.category)
+    );
 
     // Only mark Covered if backed by verified Confirmed evidence with no blocking conflicts/invalid/unclear items
     if (hasVerifiedConfirmed && !hasInvalid && !hasNeedsReviewOrUnclear && !hasMissingItem) {

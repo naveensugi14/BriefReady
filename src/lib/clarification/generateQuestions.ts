@@ -33,71 +33,81 @@ const MISSING_ITEM_QUESTIONS: Record<
     score: 95,
     priorityLevel: 'critical',
     category: 'timeline',
-    question: 'What is your firm target launch date or delivery deadline, and are there any interim milestones?',
-    whyItMatters: 'Blocks scheduling, resource planning, and realistic delivery commitments.',
+    question:
+      'What exact launch date are you aiming for? (e.g., February 15, 2027 — plus any key dates like a soft launch or event)',
+    whyItMatters: 'Sets a realistic schedule and prevents rushed or missed launch dates.',
   },
   project_objective: {
     score: 94,
     priorityLevel: 'critical',
     category: 'objective',
-    question: 'What is the primary business goal this project must achieve after launch?',
-    whyItMatters: 'Ensures scope, layout, and technical decisions align with the intended outcome.',
+    question:
+      'What is the main goal for this project? (e.g., take more online orders, book appointments, or showcase your services)',
+    whyItMatters: 'Keeps layout, copy, and feature choices focused on what matters most to your business.',
   },
   pages_screens: {
     score: 90,
     priorityLevel: 'critical',
     category: 'pages_screens',
-    question: 'Which exact pages or screens must be included in the initial release?',
-    whyItMatters: 'Directly determines design, frontend effort, and deliverable boundaries.',
+    question:
+      'Which exact pages or screens do you need in the first version? (e.g., Home, About, Services, Menu, Contact)',
+    whyItMatters: 'Defines the exact list of pages to design, build, and review before launch.',
   },
   features: {
     score: 92,
     priorityLevel: 'critical',
     category: 'feature',
-    question: 'Which core user actions and integrations are mandatory for launch vs. out of scope for now?',
-    whyItMatters: 'Prevents unexpected feature creep and major engineering rework.',
+    question:
+      'Which must-have features or tools should be included at launch? (e.g., online order form, WhatsApp notifications, booking calendar, or payments)',
+    whyItMatters: 'Prevents missing must-have functionality or surprise add-ons later.',
   },
   content: {
     score: 86,
     priorityLevel: 'critical',
     category: 'content',
-    question: 'Who will provide final copy, images, branding assets, and data — and when will they be ready?',
-    whyItMatters: 'Missing client content is one of the most frequent causes of schedule delays.',
+    question:
+      'Who will send the final text, photos, logo, and pricing — and by what date? (e.g., all files in one Google Drive folder by January 25, 2027)',
+    whyItMatters: 'Waiting on text or photos is one of the most common causes of launch delays.',
   },
   definition_of_done: {
     score: 88,
     priorityLevel: 'critical',
     category: 'completion_criteria',
-    question: 'What specific acceptance checks must pass for you to sign off on the project as complete?',
-    whyItMatters: 'Establishes an objective finish line and prevents open-ended revision cycles.',
+    question:
+      'How will you confirm the site is ready to go live? (e.g., works on mobile and desktop, order form sends test alerts, and you approve the staging link)',
+    whyItMatters: 'Gives both sides a clear finish line before final sign-off and launch.',
   },
   budget: {
     score: 78,
     priorityLevel: 'high',
     category: 'budget',
-    question: 'What budget range or fee ceiling have you allocated for this project?',
-    whyItMatters: 'Ensures proposed technical approach and scope match commercial expectations.',
+    question:
+      'What budget range have you set aside for this project? (e.g., ₹40,000–₹50,000 or $2,000 fixed)',
+    whyItMatters: 'Helps match the right approach and features to your budget from day one.',
   },
   responsibilities: {
     score: 74,
     priorityLevel: 'high',
     category: 'responsibility',
-    question: 'Who will own domain access, hosting setup, third-party accounts, and post-launch maintenance?',
-    whyItMatters: 'Avoids ownership confusion and launch-day blockers.',
+    question:
+      'Who will handle the domain, hosting, and content vs. design, build, and go-live? (e.g., your team buys domain/hosting; we handle design, build, and launch)',
+    whyItMatters: 'Avoids confusion about accounts, renewals, and launch-day tasks.',
   },
   target_users: {
     score: 72,
     priorityLevel: 'high',
     category: 'target_users',
-    question: 'Who are the primary users, and which devices or accessibility requirements matter most to them?',
-    whyItMatters: 'Shapes UX flows, mobile prioritisation, and copy clarity.',
+    question:
+      'Who are your main customers, and how will they mostly visit? (e.g., local customers aged 18–45 browsing on mobile phones)',
+    whyItMatters: 'Guides mobile layout, navigation simplicity, and reading comfort.',
   },
   design_expectations: {
     score: 64,
     priorityLevel: 'medium',
     category: 'design',
-    question: 'Can you share 2–3 reference sites or brand guidelines that reflect the visual direction you want?',
-    whyItMatters: 'Translates subjective style preferences into concrete design decisions.',
+    question:
+      'What colors, fonts, layout style, or example sites do you like? (e.g., cream #FFF8F0 & brown #6F4E37, clean layout, 2–3 reference links)',
+    whyItMatters: 'Turns general style words into clear visual choices before design begins.',
   },
 };
 
@@ -109,23 +119,23 @@ function buildSpecificQuestionForUnclear(req: RequirementItem): string {
   const shortDesc = req.description.replace(/\.$/, '');
   switch (req.category) {
     case 'timeline':
-      return `Can you confirm a specific calendar date for "${shortDesc}"?`;
+      return `What exact calendar date works best for "${shortDesc}"? (e.g., February 15, 2027)`;
     case 'budget':
-      return `Can you share a concrete budget range for "${shortDesc}"?`;
+      return `What specific budget range should we plan for "${shortDesc}"? (e.g., ₹40,000–₹50,000 or $2,000 fixed)`;
     case 'content':
-      return `Who will supply and approve the final material for "${shortDesc}"?`;
+      return `Who will share the final text and photos for "${shortDesc}" — and by when? (e.g., Google Drive folder by January 25, 2027)`;
     case 'design':
-      return `What concrete visual references or brand rules define "${shortDesc}"?`;
+      return `What colors, fonts, layout, or example sites best show what you want for "${shortDesc}"? (e.g., #FFF8F0 cream, sans-serif, 2–3 links)`;
     case 'completion_criteria':
-      return `How will we verify sign-off for "${shortDesc}"?`;
+      return `What quick checks should we pass to confirm "${shortDesc}" is ready for your approval? (e.g., tested on mobile & desktop, form works)`;
     case 'responsibility':
-      return `Which party is responsible for "${shortDesc}"?`;
+      return `Who should take care of "${shortDesc}" — your team or ours?`;
     case 'feature':
     case 'deliverable':
     case 'pages_screens':
-      return `What exact scope and behaviour should be included for "${shortDesc}"?`;
+      return `Could you briefly describe how "${shortDesc}" should work for visitors? (e.g., key fields, actions, or connected apps)`;
     default:
-      return `Could you clarify what you expect regarding "${shortDesc}"?`;
+      return `Could you share a bit more detail on "${shortDesc}" so we get it right on the first try?`;
   }
 }
 
@@ -146,8 +156,8 @@ export function generateClarificationQuestions(params: {
   const { requirements, checklist, vagueTerms = [], existingQuestions = [] } = params;
   const candidates: ScoredQuestionCandidate[] = [];
 
-  // Preserve custom or already-answered questions
-  const preservedQuestions = existingQuestions.filter((q) => q.isCustom || q.status === 'answered');
+  // Preserve custom questions when regenerating
+  const preservedQuestions = existingQuestions.filter((q) => q.isCustom);
   const seenKeys = new Set(preservedQuestions.map((q) => normalizeKey(q.question)));
 
   const coveredChecklistIds = new Set(
@@ -157,31 +167,15 @@ export function generateClarificationQuestions(params: {
     checklist.filter((c) => c.coverage === 'missing').map((c) => c.id)
   );
 
-  // 1. Contradictions (highest risk of misunderstanding & rework)
-  for (const req of requirements) {
-    if (req.isContradictory) {
-      const q = `We spotted a potential conflict involving "${req.description.replace(/\.$/, '')}". Which statement should take priority?`;
-      candidates.push({
-        score: 100,
-        priorityLevel: 'critical',
-        question: q,
-        whyItMatters: 'Direct contradiction blocks scoping and guarantees rework if unresolved.',
-        relatedCategory: req.category,
-        relatedRequirementId: req.id,
-        dedupeKey: `contradiction:${req.category}:${normalizeKey(req.description).slice(0, 32)}`,
-      });
-    }
-  }
-
-  // 2. Invalid evidence claims
+  // 1. Invalid evidence claims
   for (const req of requirements) {
     if (req.evidenceStatus === 'invalid') {
-      const q = `Can you confirm in writing whether "${req.description.replace(/\.$/, '')}" is required?`;
+      const q = `Just to double-check — should we include "${req.description.replace(/\.$/, '')}"? (Reply "Yes" with any details, or "No" to skip it.)`;
       candidates.push({
         score: 96,
         priorityLevel: 'critical',
         question: q,
-        whyItMatters: 'This requirement lacked verified source wording and cannot be treated as confirmed.',
+        whyItMatters: 'Needs explicit client confirmation before adding to the draft brief.',
         relatedCategory: req.category,
         relatedRequirementId: req.id,
         dedupeKey: `invalid:${req.category}:${normalizeKey(req.description).slice(0, 32)}`,
@@ -189,9 +183,20 @@ export function generateClarificationQuestions(params: {
     }
   }
 
-  // 3. Missing checklist items
+  // 3. Missing checklist items (skip generic design question when specific vague design words will be asked below)
+  const hasUnresolvedDesignVague =
+    !coveredChecklistIds.has('design_expectations') &&
+    vagueTerms.some((f) => {
+      const t = f.term.trim().toLowerCase();
+      return (
+        t.length > 0 &&
+        !['asap', 'quick', 'quickly', 'soon', 'urgent', 'fast', 'immediately'].includes(t)
+      );
+    });
+
   for (const entry of checklist) {
     if (entry.coverage === 'missing') {
+      if (entry.id === 'design_expectations' && hasUnresolvedDesignVague) continue;
       const tpl = MISSING_ITEM_QUESTIONS[entry.id];
       if (!tpl) continue;
       candidates.push({
@@ -203,6 +208,24 @@ export function generateClarificationQuestions(params: {
         dedupeKey: `missing:${entry.id}`,
       });
     }
+  }
+
+  // 3b. Missing "deliverable" sub-category inside a partially covered "features" gate
+  // (Gap Check keeps "features" partial until deliverables are confirmed or removed.)
+  const hasMissingDeliverableSubcategory =
+    !missingChecklistIds.has('features') &&
+    requirements.some((r) => r.category === 'deliverable' && r.classification === 'missing') &&
+    !requirements.some((r) => r.category === 'deliverable' && r.classification !== 'missing');
+  if (hasMissingDeliverableSubcategory) {
+    candidates.push({
+      score: 89,
+      priorityLevel: 'critical',
+      question:
+        'What exact handoff items do you expect at launch? (e.g., live website on your domain, admin login, design files, or a short setup guide)',
+      whyItMatters: 'Confirms exactly what gets handed over at project completion.',
+      relatedCategory: 'deliverable',
+      dedupeKey: 'missing:deliverable',
+    });
   }
 
   // 4. Unclear / negation-flagged requirements (avoid duplicating already-missing checklist questions)
@@ -221,7 +244,7 @@ export function generateClarificationQuestions(params: {
         req.category
       );
       const question = req.containsNegation
-        ? `Please double-check this exclusion/constraint: "${req.enclosingSentence ?? req.sourceQuote ?? req.description}". Is it definitely out of scope?`
+        ? `Just to confirm this note: "${req.enclosingSentence ?? req.sourceQuote ?? req.description}" — should we leave this out? (Yes / No)`
         : buildSpecificQuestionForUnclear(req);
 
       candidates.push({
@@ -229,8 +252,8 @@ export function generateClarificationQuestions(params: {
         priorityLevel: req.containsNegation || isScopeOrTimeline ? 'high' : 'medium',
         question,
         whyItMatters: req.containsNegation
-          ? 'Misreading a negation can add unwanted work or drop essential requirements.'
-          : req.reason || 'Removes ambiguity before committing scope, timeline, or estimate.',
+          ? 'Prevents accidentally building something the client asked to leave out.'
+          : req.reason || 'Clarifies expectations before work starts.',
         relatedCategory: req.category,
         relatedRequirementId: req.id,
         dedupeKey: `unclear:${req.category}:${normalizeKey(req.description).slice(0, 32)}`,
@@ -238,24 +261,77 @@ export function generateClarificationQuestions(params: {
     }
   }
 
-  // 5. Vague expressions (specific terms not already redundant with covered design/timeline items)
-  const coveredDesignAndTimeline =
-    coveredChecklistIds.has('design_expectations') && coveredChecklistIds.has('deadline');
+  // 5. Vague expressions — group design words & timeline words so clients get ONE clear question each
+  // Skip terms already covered by a specific unclear requirement question queued above.
+  const unclearDesignText = candidates
+    .filter((c) => c.dedupeKey.startsWith('unclear:design:'))
+    .map((c) => c.question.toLowerCase())
+    .join(' ');
+  const unclearTimelineText = candidates
+    .filter(
+      (c) =>
+        c.dedupeKey.startsWith('unclear:') &&
+        (c.relatedCategory === 'timeline' ||
+          /\b(?:asap|urgent|soon|immediately|quickly)\b/i.test(c.question))
+    )
+    .map((c) => c.question.toLowerCase())
+    .join(' ');
+
+  const hasWordBoundary = (haystack: string, term: string): boolean => {
+    if (!haystack) return false;
+    const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return new RegExp(`\\b${escaped}\\b`, 'i').test(haystack);
+  };
+
+  const timelineVagueTerms: string[] = [];
+  const designVagueTerms: string[] = [];
+  const seenVague = new Set<string>();
 
   for (const finding of vagueTerms) {
-    const termLower = finding.term.toLowerCase();
-    const isTimelineVague = ['asap', 'quick', 'soon'].includes(termLower);
-    if (isTimelineVague && missingChecklistIds.has('deadline')) continue;
-    if (!isTimelineVague && coveredDesignAndTimeline) continue;
+    const termLower = finding.term.trim().toLowerCase();
+    if (!termLower || seenVague.has(termLower)) continue;
+    seenVague.add(termLower);
 
-    const question = `When you mention "${finding.term}", what specific expectation should we design or test against?`;
+    const isTimelineVague = ['asap', 'quick', 'quickly', 'soon', 'urgent', 'fast', 'immediately'].includes(
+      termLower
+    );
+    if (isTimelineVague) {
+      if (
+        !missingChecklistIds.has('deadline') &&
+        !coveredChecklistIds.has('deadline') &&
+        !hasWordBoundary(unclearTimelineText, termLower)
+      ) {
+        timelineVagueTerms.push(finding.term.trim());
+      }
+    } else if (
+      !coveredChecklistIds.has('design_expectations') &&
+      !hasWordBoundary(unclearDesignText, termLower)
+    ) {
+      designVagueTerms.push(finding.term.trim());
+    }
+  }
+
+  if (timelineVagueTerms.length > 0) {
+    const quoted = timelineVagueTerms.map((t) => `"${t}"`).join(', ');
     candidates.push({
-      score: isTimelineVague ? 85 : 62,
-      priorityLevel: isTimelineVague ? 'high' : 'medium',
-      question,
-      whyItMatters: finding.clarificationNeeded,
-      relatedCategory: isTimelineVague ? 'timeline' : 'design',
-      dedupeKey: `vague:${termLower}`,
+      score: 85,
+      priorityLevel: 'high',
+      question: `When you mention ${quoted}, what exact target date do you need it live by? (e.g., February 15, 2027)`,
+      whyItMatters: 'Replaces vague urgency words with a concrete date everyone can plan around.',
+      relatedCategory: 'timeline',
+      dedupeKey: 'vague:timeline-group',
+    });
+  }
+
+  if (designVagueTerms.length > 0) {
+    const quoted = designVagueTerms.map((t) => `"${t}"`).join(', ');
+    candidates.push({
+      score: 62,
+      priorityLevel: 'medium',
+      question: `When you describe the look as ${quoted}, what exact style should we aim for? (e.g., colors like #FFF8F0 & #6F4E37, font style, layout, or 2–3 example links)`,
+      whyItMatters: 'Translates subjective style words into clear visual choices before design begins.',
+      relatedCategory: 'design',
+      dedupeKey: 'vague:design-group',
     });
   }
 
@@ -281,7 +357,6 @@ export function generateClarificationQuestions(params: {
     whyItMatters: item.whyItMatters,
     relatedCategory: item.relatedCategory,
     relatedRequirementId: item.relatedRequirementId,
-    status: 'open',
     selected: idx < 5,
     isCustom: false,
   }));
@@ -303,7 +378,6 @@ export function createCustomQuestion(params: {
     question: params.question.trim(),
     whyItMatters: params.whyItMatters.trim() || 'Custom clarification requested during review.',
     relatedCategory: params.relatedCategory,
-    status: 'open',
     selected: true,
     isCustom: true,
   };
@@ -330,10 +404,13 @@ export function reorderQuestions(
 }
 
 export function formatQuestionsForCopy(questions: ClarificationQuestion[]): string {
-  return questions
-    .map(
-      (q, idx) =>
-        `${idx + 1}. ${q.question}\n   Why it matters: ${q.whyItMatters}`
-    )
+  const numbered = questions
+    .map((q, idx) => `${idx + 1}. ${q.question}`)
     .join('\n\n');
+
+  return [
+    'Hi! Thanks for sharing your project details. Could you reply with quick answers to these items so we can confirm everything and get started?',
+    numbered,
+    "Thanks! Once you reply, I'll update the project brief and share the revised draft for your review.",
+  ].join('\n\n');
 }

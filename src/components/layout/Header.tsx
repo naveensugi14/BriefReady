@@ -1,4 +1,4 @@
-import { FileDown, FileText, Menu, ShieldCheck, User } from 'lucide-react';
+import { FileText, Menu, ShieldCheck, User } from 'lucide-react';
 import type { AppPage } from '@/types/brief';
 
 interface HeaderProps {
@@ -17,9 +17,7 @@ export function Header({
   onOpenMobileMenu,
 }: HeaderProps) {
   const inBriefWorkspace =
-    currentPage === 'analysis-review' ||
-    currentPage === 'brief-preview' ||
-    currentPage === 'final-brief';
+    currentPage === 'analysis-review' || currentPage === 'brief-preview';
 
   return (
     <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between gap-4 border-b border-slate-200/80 bg-white/90 px-4 backdrop-blur-md sm:px-6 lg:px-8">
@@ -74,21 +72,7 @@ export function Header({
               }`}
             >
               <FileText className="h-3.5 w-3.5" aria-hidden="true" />
-              Draft
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={currentPage === 'final-brief'}
-              onClick={() => onNavigate('final-brief')}
-              className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-all ${
-                currentPage === 'final-brief'
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <FileDown className="h-3.5 w-3.5" aria-hidden="true" />
-              Export
+              Draft Brief
             </button>
           </div>
         ) : null}

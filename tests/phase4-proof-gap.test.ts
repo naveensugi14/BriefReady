@@ -326,4 +326,65 @@ describe('Phase 4: Proof Check, Gap Check & Start Readiness', () => {
     expect(after.gapCheck.missingCount).toBe(0);
     expect(after.gapCheck.partialCount).toBe(0);
   });
+
+  it('11. does not falsely flag negation when only the AI summary says "no" or "not"', () => {
+    const sourceText = 'We need this launched ASAP.';
+    const { item } = verifyRequirementEvidence(
+      makeReq({
+        id: 'neg-fp',
+        description: 'No specific deadline provided; client asked to launch ASAP.',
+        category: 'timeline',
+        classification: 'unclear',
+        sourceQuote: 'We need this launched ASAP.',
+        containsNegation: true,
+      }),
+      [{ id: DEFAULT_SOURCE_ID, label: 'Original Client Request', text: sourceText }]
+    );
+
+    expect(item.containsNegation).toBeUndefined();
+    expect(item.negationWarning).toBeUndefined();
+    expect(item.evidenceStatus).toBe('verified');
+  });
+
+  it('12. verifies quotes containing [EMAIL_REDACTED] and [PHONE_REDACTED] against masked source while rejecting invented quotes', () => {
+    const originalText =
+      'Please build a bakery site. You can reach me at owner@sweetcrumb-test.com or +91 98765 43210 if you need anything.';
+    const sources: SourceDocument[] = [
+      { id: DEFAULT_SOURCE_ID, label: 'Original Client Request', text: originalText },
+    ];
+
+    const valid = verifyRequirementEvidence(
+      makeReq({
+        id: 'pii-valid',
+        description: 'Client contact details provided.',
+        category: 'other',
+        classification: 'confirmed',
+        sourceQuote: 'You can reach me at [EMAIL_REDACTED] or [PHONE_REDACTED] if you need anything.',
+      }),
+      sources
+    );
+    expect(valid.downgraded).toBe(false);
+    expect(valid.item.evidenceStatus).toBe('verified');
+    expect(valid.item.classification).toBe('confirmed');
+    expect(valid.item.occurrences).toHaveLength(1);
+    const slice = originalText.slice(
+      valid.item.occurrences![0].startOffset,
+      valid.item.occurrences![0].endOffset
+    );
+    expect(slice).toBe('You can reach me at owner@sweetcrumb-test.com or +91 98765 43210 if you need anything.');
+
+    const invented = verifyRequirementEvidence(
+      makeReq({
+        id: 'pii-invented',
+        description: 'Call me anytime.',
+        category: 'other',
+        classification: 'confirmed',
+        sourceQuote: 'Call me urgently at [PHONE_REDACTED] tomorrow.',
+      }),
+      sources
+    );
+    expect(invented.downgraded).toBe(true);
+    expect(invented.item.evidenceStatus).toBe('invalid');
+    expect(invented.item.classification).toBe('unclear');
+  });
 });

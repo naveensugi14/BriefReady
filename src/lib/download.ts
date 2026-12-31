@@ -1,12 +1,11 @@
-export function buildSafeFilename(title: string, version: string, ext: string): string {
+export function buildSafeSlug(title: string, ext: string): string {
   const slug = title
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
     .slice(0, 60);
   const safeBase = slug || 'briefready-project-brief';
-  const safeVersion = version.replace(/[^0-9.a-zA-Z-]/g, '');
-  return `${safeBase}-v${safeVersion}.${ext}`;
+  return `${safeBase}.${ext}`;
 }
 
 export interface DownloadResult {

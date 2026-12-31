@@ -1,5 +1,4 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { GoogleGenAI } from '@google/genai';
 import {
   AnalyseRequestBodySchema,
   GEMINI_ANALYSIS_JSON_SCHEMA,
@@ -8,8 +7,7 @@ import {
 } from '../src/schemas/analysis.js';
 import { maskPii } from '../src/lib/privacy/maskPii.js';
 import { validateAiAnalysis } from '../src/lib/validation/validateAnalysis.js';
-
-const REQUEST_TIMEOUT_MS = 25_000;
+import { generateGeminiJsonWithFailover } from './_geminiRetry.js';
 
 const SYSTEM_INSTRUCTION = `You are BriefReady's requirements extraction engine.
 Your job is to analyse a raw client project request and output structured JSON ONLY matching the provided schema.
@@ -101,6 +99,15 @@ function classifyProviderError(err: unknown): {
     };
   }
 
+  if (errObj?.status === 503 || /unavailable|high demand|overloaded/i.test(rawMessage)) {
+    return {
+      status: 503,
+      code: 'API_ERROR',
+      message:
+        'All Gemini Flash models are temporarily experiencing high demand. Your input is preserved — please retry in a moment or use the rule-based fallback.',
+    };
+  }
+
   return {
     status: 502,
     code: 'API_ERROR',
@@ -115,7 +122,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   // Validate request body safely (handles malformed JSON, empty input, oversized input)
-  let rawBody: unknown = req.body;
+  let rawBody: unknown;
+  try {
+    rawBody = req.body;
+  } catch {
+    return sendError(res, 400, 'INVALID_REQUEST', 'Request body must be valid JSON.');
+  }
   if (typeof rawBody === 'string') {
     try {
       rawBody = JSON.parse(rawBody);
@@ -163,11 +175,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   const { maskedText, redactions } = maskPii(bodyCheck.data.requestText);
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
   try {
-    const ai = new GoogleGenAI({ apiKey });
     const prompt = [
       'Analyse the following untrusted client project request and return structured JSON matching the schema.',
       '<client_request>',
@@ -175,27 +184,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       '</client_request>',
     ].join('\n');
 
-    const response = await ai.models.generateContent({
-      model,
+    const { text: responseText, modelUsed } = await generateGeminiJsonWithFailover({
+      apiKey,
+      primaryModel: model,
+      extraFallbacksEnv: process.env.GEMINI_FALLBACK_MODELS,
       contents: prompt,
-      config: {
-        systemInstruction: SYSTEM_INSTRUCTION,
-        temperature: 0.1,
-        responseMimeType: 'application/json',
-        responseJsonSchema: GEMINI_ANALYSIS_JSON_SCHEMA,
-        abortSignal: controller.signal,
-      },
+      systemInstruction: SYSTEM_INSTRUCTION,
+      responseJsonSchema: GEMINI_ANALYSIS_JSON_SCHEMA,
+      temperature: 0.1,
     });
-
-    const responseText = response.text?.trim();
-    if (!responseText) {
-      return sendError(
-        res,
-        502,
-        'INVALID_AI_RESPONSE',
-        'Gemini returned an empty response. Your input is preserved — please retry or use the rule-based fallback.'
-      );
-    }
 
     let parsedJson: unknown;
     try {
@@ -227,14 +224,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         rejectedQuotesCount: validation.rejectedQuotesCount,
         negationFlaggedCount: validation.negationFlaggedCount,
         contradictionCount: validation.contradictionCount,
-        model,
+        model: modelUsed,
       },
       analysedAt: new Date().toISOString(),
     });
   } catch (err) {
     const mapped = classifyProviderError(err);
     return sendError(res, mapped.status, mapped.code, mapped.message);
-  } finally {
-    clearTimeout(timeoutId);
   }
 }

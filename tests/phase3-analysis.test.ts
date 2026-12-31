@@ -235,7 +235,11 @@ describe('Phase 3: Request Analysis, Validation & Safety', () => {
     expect(item.containsNegation).toBe(true);
     expect(item.proofStatus).toBe('needs_review');
     expect(outcome.negationFlaggedCount).toBe(1);
-    expect(outcome.analysis.warnings.some((w) => /negation/i.test(w))).toBe(true);
+    expect(
+      outcome.analysis.warnings.some((w) =>
+        w.includes('1 requirement contains negation words.')
+      )
+    ).toBe(true);
   });
 
   it('6. detects all core vague expressions with exact quotes and clarifications', () => {
@@ -404,5 +408,35 @@ describe('Phase 3: Request Analysis, Validation & Safety', () => {
     expect(result.maskedText).toContain('[EMAIL_REDACTED]');
     expect(result.maskedText).toContain('[PHONE_REDACTED]');
     expect(result.redactions).toEqual({ emails: 1, phones: 1 });
+  });
+
+  it('masks Indian 5+5 and compact phone formats without breaking dates or currency', () => {
+    const samples = [
+      'Reach me at +91 98765 43210 anytime.',
+      'Call 98765 43210 for urgent updates.',
+      'Alt line: +91-98765-43210.',
+      'WhatsApp: +919876543210.',
+    ];
+    for (const text of samples) {
+      const result = maskPii(text);
+      expect(result.maskedText).toContain('[PHONE_REDACTED]');
+      expect(result.maskedText).not.toMatch(/98765[\s.-]?43210/);
+      expect(result.redactions.phones).toBe(1);
+    }
+
+    // Ensure dates and currency figures are untouched
+    const safeText = 'Budget is ₹45,000 fixed. Launch date is 2027-02-15 (ages 18-45).';
+    const safeResult = maskPii(safeText);
+    expect(safeResult.maskedText).toBe(safeText);
+    expect(safeResult.redactions).toEqual({ emails: 0, phones: 0 });
+  });
+
+  it('does not falsely detect deadline on phrases like "by customers" in rule-based fallback', () => {
+    const fb = buildRuleBasedFallbackAnalysis('Orders are placed by customers via a form.');
+    expect(fb.checklist.find((c) => c.id === 'deadline')?.coverage).toBe('missing');
+
+    const shortFb = buildRuleBasedFallbackAnalysis('Build a site');
+    expect(shortFb.requirements.every((r) => r.classification !== 'confirmed')).toBe(true);
+    expect(shortFb.checklist).toHaveLength(10);
   });
 });

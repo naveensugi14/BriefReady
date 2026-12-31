@@ -2,7 +2,6 @@ import { useRef, useState } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
-  Database,
   Download,
   Lock,
   Server,
@@ -10,7 +9,7 @@ import {
 } from 'lucide-react';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
-import { triggerBlobDownload } from '@/lib/final-brief/exporters/download';
+import { triggerBlobDownload } from '@/lib/download';
 import {
   exportBriefsBackupJson,
   importBriefsBackupJson,
@@ -18,15 +17,11 @@ import {
 import type { BriefRecord } from '@/types/brief';
 
 interface SettingsPageProps {
-  showSampleData: boolean;
-  onToggleSampleData: () => void;
   savedBriefs: BriefRecord[];
   onBriefsRestored: (briefs: BriefRecord[]) => void;
 }
 
 export function SettingsPage({
-  showSampleData,
-  onToggleSampleData,
   savedBriefs,
   onBriefsRestored,
 }: SettingsPageProps) {
@@ -74,33 +69,10 @@ export function SettingsPage({
     <div className="space-y-6">
       <PageHeader
         title="Settings"
-        description="Manage local workspace preferences, JSON backups, and server-side configuration notes. No account or backend database is used."
+        description="Manage local JSON backups and server-side configuration notes. No account or backend database is used."
       />
 
       <div className="max-w-3xl space-y-4">
-        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-start gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-600">
-                <Database className="h-4 w-4" aria-hidden="true" />
-              </div>
-              <div>
-                <h2 className="text-sm font-semibold text-slate-900">
-                  Sample Workspace Briefs
-                </h2>
-                <p className="mt-1 text-xs leading-relaxed text-slate-500">
-                  Toggle clearly labelled sample briefs on Overview and My Briefs to compare
-                  populated and empty workspace states alongside your locally saved briefs.
-                </p>
-              </div>
-            </div>
-
-            <PrimaryButton variant="secondary" size="sm" onClick={onToggleSampleData}>
-              {showSampleData ? 'Hide Sample Data' : 'Show Sample Data'}
-            </PrimaryButton>
-          </div>
-        </section>
-
         <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div className="flex items-start gap-3">
@@ -112,9 +84,9 @@ export function SettingsPage({
                   Backup &amp; Restore (JSON)
                 </h2>
                 <p className="mt-1 text-xs leading-relaxed text-slate-500">
-                  Export all {savedBriefs.length} locally saved brief(s), including replies,
-                  clarification questions, and version history, or restore from a previous JSON
-                  backup without overwriting existing records.
+                  Export all {savedBriefs.length} locally saved brief(s), including extracted
+                  requirements and clarification questions, or restore from a previous JSON backup
+                  without overwriting existing records.
                 </p>
               </div>
             </div>
@@ -186,13 +158,9 @@ export function SettingsPage({
                 <code className="rounded bg-slate-100 px-1 py-0.5 font-mono text-slate-700">
                   GEMINI_MODEL
                 </code>{' '}
-                as server-side environment variables for Vercel serverless endpoints (
+                as server-side environment variables for the Vercel serverless endpoint (
                 <code className="rounded bg-slate-100 px-1 py-0.5 font-mono text-slate-700">
                   /api/analyse
-                </code>{' '}
-                and{' '}
-                <code className="rounded bg-slate-100 px-1 py-0.5 font-mono text-slate-700">
-                  /api/analyse-reply
                 </code>
                 ).
               </p>
@@ -208,10 +176,10 @@ export function SettingsPage({
             <div>
               <h2 className="text-sm font-semibold text-slate-900">Privacy &amp; Persistence</h2>
               <p className="mt-1 text-xs leading-relaxed text-slate-500">
-                Briefs, clarification questions, client replies, and update history persist locally
-                in your browser&apos;s <code className="font-mono text-slate-700">localStorage</code>.
-                Before sending requests or replies to Gemini, BriefReady displays a privacy notice
-                and automatically masks detected email addresses and phone numbers.
+                Briefs and clarification questions persist locally in your browser&apos;s{' '}
+                <code className="font-mono text-slate-700">localStorage</code>. Before sending
+                requests to Gemini, BriefReady displays a privacy notice and automatically masks
+                detected email addresses and phone numbers.
               </p>
             </div>
           </div>
