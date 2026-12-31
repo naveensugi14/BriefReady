@@ -71,7 +71,7 @@ export function RequirementCard({
       ? 'Manual'
       : requirement.origin === 'sample'
         ? 'Sample'
-        : 'AI Extracted';
+        : null;
 
   const startEditing = () => {
     setDescription(requirement.description);
@@ -124,15 +124,17 @@ export function RequirementCard({
           <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
             {REQUIREMENT_CATEGORY_LABELS[requirement.category]}
           </span>
-          <span
-            className={`rounded-md border px-1.5 py-0.5 text-[10px] font-medium ${
-              requirement.origin === 'manual'
-                ? 'border-indigo-200 bg-indigo-50 text-indigo-700'
-                : 'border-slate-200 bg-white text-slate-500'
-            }`}
-          >
-            {originLabel}
-          </span>
+          {originLabel ? (
+            <span
+              className={`rounded-md border px-1.5 py-0.5 text-[10px] font-medium ${
+                requirement.origin === 'manual'
+                  ? 'border-indigo-200 bg-indigo-50 text-indigo-700'
+                  : 'border-slate-200 bg-white text-slate-500'
+              }`}
+            >
+              {originLabel}
+            </span>
+          ) : null}
           {requirement.containsNegation ? (
             <span className="inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800">
               <ShieldAlert className="h-3 w-3" aria-hidden="true" />
@@ -335,32 +337,30 @@ export function RequirementCard({
                   aria-hidden="true"
                 />
                 <span className="min-w-0 flex-1">“{requirement.sourceQuote}”</span>
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                <span className="text-slate-500">
-                  Source:{' '}
-                  <span className="font-medium text-slate-700">
-                    {requirement.sourceLabel ?? 'Original Client Request'}
-                  </span>
-                  {occurrenceCount > 1 ? (
-                    <span className="ml-1.5 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600 tabular-nums">
-                      {occurrenceCount} occurrences
-                    </span>
-                  ) : null}
-                </span>
-
                 {canLocate ? (
                   <button
                     type="button"
-                    onClick={() => onLocateQuote?.(requirement)}
-                    className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-0.5 font-medium text-slate-700 transition-colors hover:border-amber-300 hover:bg-amber-50 hover:text-amber-900"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      onLocateQuote?.(requirement);
+                    }}
+                    className={`ml-1 inline-flex shrink-0 items-center gap-1 self-start rounded-md border px-2 py-0.5 text-[10px] font-medium transition-colors ${
+                      isHighlighted
+                        ? 'border-amber-300 bg-amber-100 text-amber-900'
+                        : 'border-slate-200 bg-white text-slate-600 hover:border-amber-300 hover:bg-amber-50 hover:text-amber-900'
+                    }`}
                   >
                     <LocateFixed className="h-3 w-3" aria-hidden="true" />
-                    {isHighlighted ? 'Highlighted in source' : 'Locate in source'}
+                    {isHighlighted ? 'Highlighted' : 'Locate'}
                   </button>
                 ) : null}
               </div>
+
+              {occurrenceCount > 1 ? (
+                <p className="text-[10px] font-medium text-slate-500 tabular-nums">
+                  {occurrenceCount} matching occurrences in request
+                </p>
+              ) : null}
             </div>
           ) : (
             <p className="mt-3 rounded-lg border border-dashed border-amber-200 bg-amber-50/60 px-3 py-2 text-xs text-amber-800">
@@ -391,7 +391,9 @@ export function RequirementCard({
                 </p>
               ) : null}
             </div>
-          ) : requirement.validationNote && evidenceStatus !== 'invalid' ? (
+          ) : requirement.validationNote &&
+            evidenceStatus !== 'invalid' &&
+            evidenceStatus !== 'verified' ? (
             <p className="mt-2.5 rounded-md border border-amber-200 bg-amber-50/70 px-3 py-2 text-[11px] leading-relaxed text-amber-900">
               <span className="font-semibold">Note: </span>
               {requirement.validationNote}
@@ -408,8 +410,7 @@ export function RequirementCard({
             </p>
           ) : null}
 
-          <p className="mt-2.5 text-xs leading-relaxed text-slate-500">
-            <span className="font-medium text-slate-700">Reason: </span>
+          <p className="mt-2 text-[11px] leading-relaxed text-slate-500">
             {requirement.reason}
           </p>
         </>

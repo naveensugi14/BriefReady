@@ -101,53 +101,58 @@ export function BriefPreviewPage({
     <div className="space-y-5">
       <WorkflowSteps currentPage="brief-preview" onNavigate={onNavigate} />
 
-      <div className="no-print">
-      <PageHeader
-        title="Brief Preview"
-        description="Structured, editable project specification keeping confirmed scope strictly separated from unresolved decisions."
-        badge={
-          isFallback ? (
-            <StatusBadge status="fallback" label="Rule-Based Draft" />
-          ) : (
-            <StatusBadge status="ai" label="Evidence-Backed Brief" />
-          )
-        }
-        actions={
-          <>
+      <div className="no-print space-y-3">
+        <PageHeader
+          title="Brief Preview"
+          description="Structured, editable project specification keeping confirmed scope strictly separated from unresolved decisions."
+          badge={
+            isFallback ? (
+              <StatusBadge status="fallback" label="Rule-Based Draft" />
+            ) : (
+              <StatusBadge status="ai" label="Evidence-Backed Brief" />
+            )
+          }
+        />
+
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200/90 bg-white px-3.5 py-2.5 shadow-xs">
+          <div className="flex flex-wrap items-center gap-2">
             <PrimaryButton
               variant="secondary"
-              size="md"
-              leftIcon={<ArrowLeft className="h-4 w-4" aria-hidden="true" />}
+              size="sm"
+              leftIcon={<ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />}
               onClick={onBackToAnalysis}
             >
               Back to Analysis
             </PrimaryButton>
             <PrimaryButton
               variant="secondary"
-              size="md"
-              leftIcon={<Pencil className="h-4 w-4" aria-hidden="true" />}
+              size="sm"
+              leftIcon={<Pencil className="h-3.5 w-3.5" aria-hidden="true" />}
               onClick={() => setIsEditing((prev) => !prev)}
             >
               {isEditing ? 'Done Editing' : 'Edit Brief'}
             </PrimaryButton>
             <PrimaryButton
               variant="secondary"
-              size="md"
+              size="sm"
               leftIcon={
                 savedFeedback ? (
-                  <Check className="h-4 w-4 text-emerald-600" aria-hidden="true" />
+                  <Check className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
                 ) : (
-                  <BookmarkCheck className="h-4 w-4" aria-hidden="true" />
+                  <BookmarkCheck className="h-3.5 w-3.5" aria-hidden="true" />
                 )
               }
               onClick={onSaveBrief}
             >
               {savedFeedback ? 'Saved' : 'Save'}
             </PrimaryButton>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
             <PrimaryButton
               variant="secondary"
-              size="md"
-              leftIcon={<Download className="h-4 w-4" aria-hidden="true" />}
+              size="sm"
+              leftIcon={<Download className="h-3.5 w-3.5" aria-hidden="true" />}
               onClick={() => {
                 const md = formatCompleteBrief(doc, false);
                 const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
@@ -158,12 +163,12 @@ export function BriefPreviewPage({
             </PrimaryButton>
             <PrimaryButton
               variant="primary"
-              size="md"
+              size="sm"
               leftIcon={
                 copyFeedback?.key === 'complete' && copyFeedback.ok ? (
-                  <Check className="h-4 w-4 text-emerald-300" aria-hidden="true" />
+                  <Check className="h-3.5 w-3.5 text-emerald-300" aria-hidden="true" />
                 ) : (
-                  <Copy className="h-4 w-4" aria-hidden="true" />
+                  <Copy className="h-3.5 w-3.5" aria-hidden="true" />
                 )
               }
               onClick={() => void triggerCopy('complete', formatCompleteBrief(doc, false))}
@@ -174,9 +179,8 @@ export function BriefPreviewPage({
                   : 'Copy Failed'
                 : 'Copy Complete Brief'}
             </PrimaryButton>
-          </>
-        }
-      />
+          </div>
+        </div>
       </div>
 
       {/* Quick copy & reset toolbar */}

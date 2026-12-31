@@ -360,12 +360,14 @@ describe('Phase 4: Proof Check, Gap Check & Start Readiness', () => {
         category: 'other',
         classification: 'confirmed',
         sourceQuote: 'You can reach me at [EMAIL_REDACTED] or [PHONE_REDACTED] if you need anything.',
+        validationNote: 'Stale error note that must be cleared on verification.',
       }),
       sources
     );
     expect(valid.downgraded).toBe(false);
     expect(valid.item.evidenceStatus).toBe('verified');
     expect(valid.item.classification).toBe('confirmed');
+    expect(valid.item.validationNote).toBeUndefined();
     expect(valid.item.occurrences).toHaveLength(1);
     const slice = originalText.slice(
       valid.item.occurrences![0].startOffset,

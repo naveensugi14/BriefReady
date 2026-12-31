@@ -410,7 +410,9 @@ export function verifyRequirementEvidence(
       containsNegation: containsNegation || undefined,
       negationWarning,
       invalidReason: undefined,
-      validationNote: negationWarning ?? requirement.validationNote,
+      validationNote:
+        negationWarning ??
+        (evidenceStatus === 'verified' ? undefined : requirement.validationNote),
     },
     downgraded,
   };

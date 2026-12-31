@@ -1,4 +1,4 @@
-import { FileText, Menu, ShieldCheck, User } from 'lucide-react';
+import { FileText, Menu, ShieldCheck } from 'lucide-react';
 import type { AppPage } from '@/types/brief';
 
 interface HeaderProps {
@@ -39,8 +39,8 @@ export function Header({
         </div>
       </div>
 
-      <div className="flex shrink-0 items-center gap-3">
-        {inBriefWorkspace ? (
+      {inBriefWorkspace ? (
+        <div className="flex shrink-0 items-center">
           <div
             role="tablist"
             aria-label="Switch brief view"
@@ -75,21 +75,8 @@ export function Header({
               Draft Brief
             </button>
           </div>
-        ) : null}
-
-        <div className="flex items-center gap-2 rounded-full border border-slate-200/90 bg-slate-50 py-1 pl-1 pr-3">
-          <span
-            className="flex h-7 w-7 items-center justify-center rounded-full bg-slate-900 text-white shadow-xs"
-            aria-hidden="true"
-          >
-            <User className="h-3.5 w-3.5" />
-          </span>
-          <div className="hidden text-left leading-tight md:block">
-            <p className="text-[11px] font-semibold text-slate-800">Local Workspace</p>
-            <p className="text-[10px] text-slate-500">No sign-in required</p>
-          </div>
         </div>
-      </div>
+      ) : null}
     </header>
   );
 }

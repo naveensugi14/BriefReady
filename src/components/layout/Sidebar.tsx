@@ -2,7 +2,6 @@ import {
   BookOpen,
   FileCheck2,
   FolderKanban,
-  HardDrive,
   LayoutDashboard,
   PlusCircle,
   Settings,
@@ -127,26 +126,6 @@ export function Sidebar({
           })}
         </ul>
       </nav>
-
-      <div className="shrink-0 border-t border-slate-200/80 p-3.5">
-        <div className="rounded-xl border border-slate-200/90 bg-slate-50/80 p-3">
-          <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-800">
-              <HardDrive className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
-              Local Storage
-            </span>
-            <span className="inline-flex items-center gap-1 text-[10px] font-medium text-emerald-700">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
-              Active
-            </span>
-          </div>
-          <p className="mt-1.5 text-[11px] leading-relaxed text-slate-500">
-            {savedCount === 0
-              ? 'No saved briefs yet. Edits auto-save in this browser.'
-              : `${savedCount} saved brief${savedCount === 1 ? '' : 's'} stored privately in this browser.`}
-          </p>
-        </div>
-      </div>
     </div>
   );
 

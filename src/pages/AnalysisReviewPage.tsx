@@ -4,11 +4,12 @@ import {
   ArrowLeft,
   BookmarkCheck,
   Check,
+  ChevronDown,
+  ChevronUp,
   FileText,
   ListChecks,
   MessageSquareQuote,
   Plus,
-  ShieldAlert,
   ShieldCheck,
 } from 'lucide-react';
 import { ClarificationPanel } from '@/components/clarification/ClarificationPanel';
@@ -80,6 +81,7 @@ export function AnalysisReviewPage({
   const [activeHighlightReqId, setActiveHighlightReqId] = useState<string | null>(null);
   const [activeOccurrenceIndex, setActiveOccurrenceIndex] = useState(0);
   const [showAddForm, setShowAddForm] = useState(false);
+  const [showWarnings, setShowWarnings] = useState(false);
 
   const originalSource = useMemo(
     () => [
@@ -193,65 +195,71 @@ export function AnalysisReviewPage({
       {isFallback ? (
         <div
           role="note"
-          className="flex items-start gap-2.5 rounded-xl border border-amber-300 bg-amber-50/90 px-4 py-3 text-xs leading-relaxed text-amber-950"
+          className="flex items-start gap-2.5 rounded-xl border border-amber-300 bg-amber-50/90 px-4 py-2.5 text-xs leading-relaxed text-amber-950"
         >
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
-          <div>
-            <p className="font-semibold">
-              Rule-based fallback mode — Gemini AI was unavailable.
-            </p>
-            <p className="mt-0.5 text-amber-900">
-              Review extracted items, vague phrases, and checklist gaps below. Edit any item or
-              generate your draft brief with unresolved fields kept as &ldquo;To be confirmed&rdquo;.
-            </p>
-          </div>
+          <p>
+            <span className="font-semibold">Rule-based fallback mode</span> — Gemini AI was
+            unavailable. Review extracted items below and keep unresolved fields as &ldquo;To be
+            confirmed&rdquo;.
+          </p>
         </div>
-      ) : (
-        <div
-          role="note"
-          className="flex items-start gap-2.5 rounded-xl border border-indigo-200 bg-indigo-50/70 px-4 py-3 text-xs leading-relaxed text-indigo-950"
-        >
-          <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-indigo-700" aria-hidden="true" />
-          <div>
-            <p className="font-semibold">
-              Citation-verified extraction — quote matching does not prove correct interpretation.
-            </p>
-            <p className="mt-0.5 text-indigo-900">
-              Review every Confirmed, Unclear, and Missing item side-by-side with the original
-              client wording before drafting your brief.
-              {meta && (meta.redactions.emails > 0 || meta.redactions.phones > 0)
-                ? ` Privacy masking redacted ${meta.redactions.emails} email(s) and ${meta.redactions.phones} phone number(s).`
-                : ''}
-            </p>
-          </div>
-        </div>
-      )}
+      ) : null}
 
-      {/* Citation Verification Summary Strip */}
+      {/* Compact single-strip Citation Verification + Warnings + PII status */}
       <section
         aria-label="Citation verification status"
-        className="space-y-2.5 rounded-xl border border-slate-200/90 bg-white px-4 py-3.5 shadow-xs"
+        className="rounded-xl border border-slate-200/90 bg-white px-4 py-3 shadow-xs"
       >
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2 text-xs font-semibold text-slate-800">
-            <ShieldCheck className="h-4 w-4 text-slate-500" aria-hidden="true" />
-            Citation Verification
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-800">
+              <ShieldCheck className="h-4 w-4 text-slate-500" aria-hidden="true" />
+              Citation Check
+            </span>
+            {meta && (meta.redactions.emails > 0 || meta.redactions.phones > 0) ? (
+              <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600">
+                PII masked: {meta.redactions.emails} email · {meta.redactions.phones} phone
+              </span>
+            ) : null}
           </div>
-          <div className="flex flex-wrap items-center gap-2 text-[11px] tabular-nums">
+
+          <div className="flex flex-wrap items-center gap-1.5 text-[11px] tabular-nums">
             <StatusBadge status="verified" label={`Verified: ${proofSummary.verifiedCount}`} />
-            <StatusBadge status="invalid" label={`Invalid: ${proofSummary.invalidCount}`} />
+            {proofSummary.invalidCount > 0 ? (
+              <StatusBadge status="invalid" label={`Invalid: ${proofSummary.invalidCount}`} />
+            ) : null}
             <StatusBadge
               status="missing_evidence"
-              label={`Missing Evidence: ${proofSummary.missingEvidenceCount}`}
+              label={`Missing: ${proofSummary.missingEvidenceCount}`}
             />
-            <StatusBadge
-              status="needs_review"
-              label={`Needs Review: ${proofSummary.needsReviewCount}`}
-            />
+            {proofSummary.needsReviewCount > 0 ? (
+              <StatusBadge
+                status="needs_review"
+                label={`Review: ${proofSummary.needsReviewCount}`}
+              />
+            ) : null}
+            {warnings.length > 0 ? (
+              <button
+                type="button"
+                aria-expanded={showWarnings}
+                onClick={() => setShowWarnings((prev) => !prev)}
+                className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-medium text-amber-800 transition-colors hover:bg-amber-100"
+              >
+                <AlertTriangle className="h-3 w-3" aria-hidden="true" />
+                {warnings.length} warning{warnings.length === 1 ? '' : 's'}
+                {showWarnings ? (
+                  <ChevronUp className="h-3 w-3" aria-hidden="true" />
+                ) : (
+                  <ChevronDown className="h-3 w-3" aria-hidden="true" />
+                )}
+              </button>
+            ) : null}
           </div>
         </div>
+
         {checkedRequirements.length > 0 ? (
-          <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
+          <div className="mt-2.5 flex h-1.5 w-full overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
             <div
               className="bg-emerald-500 transition-all duration-300"
               style={{
@@ -278,15 +286,9 @@ export function AnalysisReviewPage({
             />
           </div>
         ) : null}
-      </section>
 
-      {warnings.length > 0 ? (
-        <div className="rounded-xl border border-amber-200 bg-white p-4 shadow-xs">
-          <div className="flex items-center gap-2 text-xs font-semibold text-amber-900">
-            <AlertTriangle className="h-4 w-4 text-amber-600" aria-hidden="true" />
-            Validation &amp; Review Warnings
-          </div>
-          <ul className="mt-2 space-y-1.5 text-xs leading-relaxed text-slate-700">
+        {showWarnings && warnings.length > 0 ? (
+          <ul className="mt-3 space-y-1.5 border-t border-slate-100 pt-2.5 text-xs leading-relaxed text-amber-950">
             {warnings.map((warning) => (
               <li key={warning} className="flex items-start gap-2">
                 <span
@@ -297,8 +299,8 @@ export function AnalysisReviewPage({
               </li>
             ))}
           </ul>
-        </div>
-      ) : null}
+        ) : null}
+      </section>
 
       {/* Side-by-side layout: Original request + Vague terms | Extracted items + Checklist + Questions */}
       <div className="grid gap-6 xl:grid-cols-[400px_1fr]">
@@ -331,7 +333,7 @@ export function AnalysisReviewPage({
             />
 
             <p className="mt-2.5 text-[11px] text-slate-500">
-              Original wording is preserved unchanged. Click &ldquo;Locate in source&rdquo; on any
+              Original wording is preserved unchanged. Click &ldquo;Locate&rdquo; on any
               item to highlight its verbatim quote here.
             </p>
 
@@ -340,22 +342,17 @@ export function AnalysisReviewPage({
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                   Vague Phrases Flagged ({vagueFindings.length})
                 </p>
-                <ul className="mt-2.5 space-y-2.5">
+                <ul className="mt-2 divide-y divide-slate-100 rounded-lg border border-slate-200 bg-slate-50/50">
                   {vagueFindings.map((finding, idx) => (
-                    <li
-                      key={`${finding.term}-${idx}`}
-                      className="rounded-lg border border-amber-200 bg-amber-50/70 p-2.5 text-xs"
-                    >
-                      <span className="inline-block rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-semibold text-amber-900">
-                        “{finding.term}”
-                      </span>
-                      <p className="mt-1.5 text-[11px] italic text-slate-700">
-                        “{finding.quote}”
-                      </p>
-                      <p className="mt-1 text-[11px] leading-relaxed text-amber-950">
-                        <span className="font-medium">Clarify: </span>
-                        {finding.clarificationNeeded}
-                      </p>
+                    <li key={`${finding.term}-${idx}`} className="px-3 py-2 text-xs">
+                      <div className="flex flex-wrap items-baseline gap-1.5">
+                        <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-900">
+                          “{finding.term}”
+                        </span>
+                        <span className="text-[11px] leading-snug text-slate-600">
+                          {finding.clarificationNeeded}
+                        </span>
+                      </div>
                     </li>
                   ))}
                 </ul>
